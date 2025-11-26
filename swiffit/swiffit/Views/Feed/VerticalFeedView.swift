@@ -11,15 +11,36 @@ struct VerticalFeedView: View {
                 // Filter Bar
                 HStack {
                     Menu {
-                        Button("All", action: { viewModel.selectedCategory = nil })
+                        Button(action: {
+                            viewModel.selectedCategories.removeAll()
+                        }) {
+                            HStack {
+                                Text("All")
+                                if viewModel.selectedCategories.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.black)
+                                }
+                            }
+                        }
+                        
                         ForEach(viewModel.availableCategories, id: \.self) { category in
-                            Button(category) {
-                                viewModel.selectedCategory = category
+                            Button(action: {
+                                viewModel.toggleCategory(category)
+                            }) {
+                                HStack {
+                                    Text(category)
+                                    if viewModel.selectedCategories.contains(category) {
+                                        Spacer()
+                                        Image(systemName: "checkmark")
+                                            .foregroundColor(.black)
+                                    }
+                                }
                             }
                         }
                     } label: {
                         HStack {
-                            Text(viewModel.selectedCategory ?? "Kategorie")
+                            Text("Kategorie")
                             Image(systemName: "chevron.down")
                         }
                         .padding(8)
@@ -29,15 +50,36 @@ struct VerticalFeedView: View {
                     }
                     
                     Menu {
-                        Button("All", action: { viewModel.selectedColor = nil })
+                        Button(action: {
+                            viewModel.selectedColors.removeAll()
+                        }) {
+                            HStack {
+                                Text("All")
+                                if viewModel.selectedColors.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.black)
+                                }
+                            }
+                        }
+                        
                         ForEach(viewModel.availableColors, id: \.self) { color in
-                            Button(color) {
-                                viewModel.selectedColor = color
+                            Button(action: {
+                                viewModel.toggleColor(color)
+                            }) {
+                                HStack {
+                                    Text(color)
+                                    if viewModel.selectedColors.contains(color) {
+                                        Spacer()
+                                        Image(systemName: "checkmark")
+                                            .foregroundColor(.black)
+                                    }
+                                }
                             }
                         }
                     } label: {
                         HStack {
-                            Text(viewModel.selectedColor ?? "Farbe")
+                            Text("Farbe")
                             Image(systemName: "chevron.down")
                         }
                         .padding(8)
@@ -47,15 +89,36 @@ struct VerticalFeedView: View {
                     }
                     
                     Menu {
-                        Button("All", action: { viewModel.selectedGender = nil })
+                        Button(action: {
+                            viewModel.selectedGenders.removeAll()
+                        }) {
+                            HStack {
+                                Text("All")
+                                if viewModel.selectedGenders.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.black)
+                                }
+                            }
+                        }
+                        
                         ForEach(viewModel.availableGenders, id: \.self) { gender in
-                            Button(gender) {
-                                viewModel.selectedGender = gender
+                            Button(action: {
+                                viewModel.toggleGender(gender)
+                            }) {
+                                HStack {
+                                    Text(gender)
+                                    if viewModel.selectedGenders.contains(gender) {
+                                        Spacer()
+                                        Image(systemName: "checkmark")
+                                            .foregroundColor(.black)
+                                    }
+                                }
                             }
                         }
                     } label: {
                         HStack {
-                            Text(viewModel.selectedGender ?? "Geschlecht")
+                            Text("Geschlecht")
                             Image(systemName: "chevron.down")
                         }
                         .padding(8)
@@ -64,7 +127,7 @@ struct VerticalFeedView: View {
                         .foregroundColor(.primary)
                     }
                     
-                    if viewModel.selectedCategory != nil || viewModel.selectedColor != nil || viewModel.selectedGender != nil {
+                    if !viewModel.selectedCategories.isEmpty || !viewModel.selectedColors.isEmpty || !viewModel.selectedGenders.isEmpty {
                         Button(action: { viewModel.clearFilters() }) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(.gray)

@@ -10,9 +10,9 @@ class FeedViewModel: ObservableObject {
     // Filtering
     private var allItems: [ClothingItem] = []
     
-    @Published var selectedCategory: String? = nil { didSet { applyFilters() } }
-    @Published var selectedColor: String? = nil { didSet { applyFilters() } }
-    @Published var selectedGender: String? = nil { didSet { applyFilters() } }
+    @Published var selectedCategories: Set<String> = [] { didSet { applyFilters() } }
+    @Published var selectedColors: Set<String> = [] { didSet { applyFilters() } }
+    @Published var selectedGenders: Set<String> = [] { didSet { applyFilters() } }
     
     var availableCategories: [String] {
         Array(Set(allItems.map { $0.category })).sorted()
@@ -86,16 +86,16 @@ class FeedViewModel: ObservableObject {
     private func applyFilters() {
         var filtered = allItems
         
-        if let category = selectedCategory {
-            filtered = filtered.filter { $0.category == category }
+        if !selectedCategories.isEmpty {
+            filtered = filtered.filter { selectedCategories.contains($0.category) }
         }
         
-        if let color = selectedColor {
-            filtered = filtered.filter { $0.color == color }
+        if !selectedColors.isEmpty {
+            filtered = filtered.filter { selectedColors.contains($0.color) }
         }
         
-        if let gender = selectedGender {
-            filtered = filtered.filter { $0.gender == gender }
+        if !selectedGenders.isEmpty {
+            filtered = filtered.filter { selectedGenders.contains($0.gender) }
         }
         
         self.items = filtered
@@ -103,9 +103,33 @@ class FeedViewModel: ObservableObject {
     }
     
     func clearFilters() {
-        selectedCategory = nil
-        selectedColor = nil
-        selectedGender = nil
+        selectedCategories.removeAll()
+        selectedColors.removeAll()
+        selectedGenders.removeAll()
+    }
+    
+    func toggleCategory(_ category: String) {
+        if selectedCategories.contains(category) {
+            selectedCategories.remove(category)
+        } else {
+            selectedCategories.insert(category)
+        }
+    }
+    
+    func toggleColor(_ color: String) {
+        if selectedColors.contains(color) {
+            selectedColors.remove(color)
+        } else {
+            selectedColors.insert(color)
+        }
+    }
+    
+    func toggleGender(_ gender: String) {
+        if selectedGenders.contains(gender) {
+            selectedGenders.remove(gender)
+        } else {
+            selectedGenders.insert(gender)
+        }
     }
     
     func toggleFavorite(item: ClothingItem) {
