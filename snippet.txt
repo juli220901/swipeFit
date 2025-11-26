@@ -1,0 +1,14 @@
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-clean-nan",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Zeilen mit NaN-Werten entfernen\n",
+    "print(f\"Vor dem Bereinigen: {df.shape[0]} Zeilen\")\n",
+    "df = df.dropna()\n",
+    "print(f\"Nach dem Bereinigen: {df.shape[0]} Zeilen\")"
+   ]
+  },
+

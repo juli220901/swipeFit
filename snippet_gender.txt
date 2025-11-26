@@ -1,0 +1,14 @@
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-rename-gender",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Gender Werte umbenennen\n",
+    "df['gender'] = df['gender'].replace({'Women': 'Damen', 'Men': 'Herren'})\n",
+    "print(\"Gender Werte aktualisiert.\")\n",
+    "print(df['gender'].value_counts())"
+   ]
+  },
+

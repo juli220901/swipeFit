@@ -1,0 +1,223 @@
+import SwiftUI
+
+struct FavoritesView: View {
+    @ObservedObject var viewModel: FeedViewModel
+    
+    @State private var selectedGroupID: UUID?
+    @State private var showCreateGroup = false
+    @State private var newGroupName = ""
+    @State private var itemToAddToGroup: ClothingItem?
+    
+    let columns = [
+        GridItem(.flexible()),
+        GridItem(.flexible())
+    ]
+    
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                // Groups Horizontal Scroll
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        // "All" Button
+                        GroupCard(name: "All", isSelected: selectedGroupID == nil)
+                            .onTapGesture { selectedGroupID = nil }
+                        
+                        // User Groups
+                        ForEach(viewModel.groups) { group in
+                            GroupCard(name: group.name, isSelected: selectedGroupID == group.id)
+                                .onTapGesture { selectedGroupID = group.id }
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        viewModel.deleteGroup(id: group.id)
+                                        if selectedGroupID == group.id { selectedGroupID = nil }
+                                    } label: {
+                                        Label("Delete Group", systemImage: "trash")
+                                    }
+                                }
+                        }
+                        
+                        // Create Group Button
+                        Button(action: { showCreateGroup = true }) {
+                            VStack {
+                                Image(systemName: "plus")
+                                    .font(.title2)
+                                    .foregroundColor(.gray)
+                            }
+                            .frame(width: 80, height: 100) // Card shape
+                            .background(Color.gray.opacity(0.1))
+                            .cornerRadius(12)
+                        }
+                    }
+                    .padding()
+                }
+                .background(Color.white)
+                
+                Divider()
+                
+                // Items Grid
+                ScrollView {
+                    let displayedItems = getDisplayedItems()
+                    
+                    if displayedItems.isEmpty {
+                        VStack {
+                            Spacer()
+                            Image(systemName: "heart.slash")
+                                .font(.system(size: 50))
+                                .foregroundColor(.gray)
+                                .padding()
+                            Text(selectedGroupID == nil ? "No favorites yet" : "No items in this group")
+                                .font(.headline)
+                                .foregroundColor(.gray)
+                            Spacer()
+                        }
+                        .frame(height: 300)
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(displayedItems) { item in
+                                NavigationLink(destination: ClothingDetailView(item: item, onToggleFavorite: {
+                                    viewModel.toggleFavorite(item: item)
+                                })) {
+                                    VStack(alignment: .leading) {
+                                        // Image Thumbnail
+                                        AsyncImage(url: URL(string: item.image)) { phase in
+                                            switch phase {
+                                            case .empty:
+                                                Color.gray.aspectRatio(0.8, contentMode: .fit).overlay(ProgressView())
+                                            case .success(let image):
+                                                image.resizable().aspectRatio(contentMode: .fit)
+                                            case .failure:
+                                                Color.gray.aspectRatio(0.8, contentMode: .fit).overlay(Image(systemName: "wifi.slash").foregroundColor(.white))
+                                            @unknown default:
+                                                EmptyView()
+                                            }
+                                        }
+                                        .cornerRadius(10)
+                                        
+                                        Text(item.title)
+                                            .font(.caption)
+                                            .lineLimit(1)
+                                        
+                                        Text(item.formattedPrice)
+                                            .font(.caption2)
+                                            .fontWeight(.bold)
+                                    }
+                                    .foregroundColor(.primary)
+                                }
+                                .contextMenu {
+                                    Button {
+                                        itemToAddToGroup = item
+                                    } label: {
+                                        Label("Add to Group...", systemImage: "folder.badge.plus")
+                                    }
+                                    
+                                    if let groupID = selectedGroupID {
+                                        Button(role: .destructive) {
+                                            viewModel.removeItemFromGroup(groupID: groupID, itemID: item.id)
+                                        } label: {
+                                            Label("Remove from this Group", systemImage: "folder.badge.minus")
+                                        }
+                                    }
+                                    
+                                    Button(role: .destructive) {
+                                        withAnimation {
+                                            viewModel.toggleFavorite(item: item)
+                                        }
+                                    } label: {
+                                        Label("Remove from Favorites", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                        .padding()
+                    }
+                }
+            }
+            .navigationTitle("Favorites")
+            .alert("New Group", isPresented: $showCreateGroup) {
+                TextField("Group Name", text: $newGroupName)
+                Button("Create") {
+                    if !newGroupName.isEmpty {
+                        viewModel.createGroup(name: newGroupName)
+                        newGroupName = ""
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .sheet(item: $itemToAddToGroup) { item in
+                AddToGroupView(item: item, viewModel: viewModel)
+            }
+        }
+    }
+    
+    func getDisplayedItems() -> [ClothingItem] {
+        if let groupID = selectedGroupID {
+            if let group = viewModel.groups.first(where: { $0.id == groupID }) {
+                return viewModel.favoriteItems.filter { group.itemIDs.contains($0.id) }
+            }
+        }
+        return viewModel.favoriteItems
+    }
+}
+
+struct GroupCard: View {
+    let name: String
+    let isSelected: Bool
+    
+    var body: some View {
+        VStack {
+            Spacer()
+            Text(name)
+                .font(.headline)
+                .foregroundColor(isSelected ? .white : .primary)
+                .padding(8)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+            Spacer()
+        }
+        .frame(width: 80, height: 100)
+        .background(isSelected ? Color.black : Color.gray.opacity(0.1))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+        )
+    }
+}
+
+struct AddToGroupView: View {
+    let item: ClothingItem
+    @ObservedObject var viewModel: FeedViewModel
+    @Environment(\.presentationMode) var presentationMode
+    
+    var body: some View {
+        NavigationView {
+            List {
+                ForEach(viewModel.groups) { group in
+                    Button(action: {
+                        viewModel.addItemToGroup(groupID: group.id, itemID: item.id)
+                        presentationMode.wrappedValue.dismiss()
+                    }) {
+                        HStack {
+                            Text(group.name)
+                            Spacer()
+                            if group.itemIDs.contains(item.id) {
+                                Image(systemName: "checkmark")
+                                    .foregroundColor(.blue)
+                            }
+                        }
+                    }
+                }
+                
+                if viewModel.groups.isEmpty {
+                    Text("No groups created yet. Create one in Favorites.")
+                        .foregroundColor(.gray)
+                }
+            }
+            .navigationTitle("Add to Group")
+            .navigationBarItems(trailing: Button("Done") {
+                presentationMode.wrappedValue.dismiss()
+            })
+        }
+    }
+}
