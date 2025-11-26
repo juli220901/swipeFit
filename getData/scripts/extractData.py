@@ -13,8 +13,8 @@ from pydantic import BaseModel, Field
 import re
 
 # --- KONFIGURATION ---
-INPUT_FILE = "urls.txt"
-OUTPUT_FILE = "uniqlo_final2.csv"
+INPUT_FILE = "../data/urls.txt"
+OUTPUT_FILE = "../data/uniqlo_final2.csv"
 MODEL_NAME = "llama3.1"
 OLLAMA_URL = "http://localhost:11434"
 # ---------------------

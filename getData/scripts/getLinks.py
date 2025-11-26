@@ -22,10 +22,10 @@ def get_uniqlo_data_selenium():
     
     # URLs laden
     try:
-        with open("uniqlo_produkte.txt", "r") as f:
+        with open("../data/uniqlo_produkte.txt", "r") as f:
             urls = [line.strip() for line in f.readlines() if line.strip()]
     except FileNotFoundError:
-        print("Datei 'uniqlo_produkte.txt' fehlt.")
+        print("Datei '../data/uniqlo_produkte.txt' fehlt.")
         return
 
     # Teste erst mal 5 URLs, damit es schnell geht
@@ -108,11 +108,11 @@ def get_uniqlo_data_selenium():
     driver.quit()
 
     # --- 4. Speichern (mit Encoding Fix für ä, ü, ö) ---
-    with open("products_selenium.json", "w", encoding="utf-8") as f:
+    with open("../data/products_selenium.json", "w", encoding="utf-8") as f:
         # ensure_ascii=False sorgt dafür, dass 'für' als 'für' gespeichert wird und nicht als '\u00fc'
         json.dump(products, f, indent=2, ensure_ascii=False)
     
-    print(f"\nFertig! {len(products)} Produkte gespeichert in 'products_selenium.json'.")
+    print(f"\nFertig! {len(products)} Produkte gespeichert in '../data/products_selenium.json'.")
 
 if __name__ == "__main__":
     get_uniqlo_data_selenium()

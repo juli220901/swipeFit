@@ -3,8 +3,8 @@ import json
 import os
 import re
 
-csv_path = 'daten_bereinigt.csv'
-output_path = '../swiffit/swiffit/Models/LocalData.swift'
+csv_path = '../data/daten_bereinigt.csv'
+output_path = '../../swiffit/swiffit/Models/LocalData.swift'
 
 def get_id_from_link(link):
     # Try to extract ID from URL like .../products/E471028-000/00

@@ -114,28 +114,57 @@ struct ScrollableCardView: View {
                         .foregroundColor(.primary)
                         .lineSpacing(6)
                     
-                    // More dummy details
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text("Material")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                            Text("100% Cotton")
-                                .font(.headline)
+                    // Details Grid
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                        if !item.category.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Kategorie")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                                Text(item.category)
+                                    .font(.headline)
+                            }
                         }
-                        Spacer()
-                        VStack(alignment: .leading) {
-                            Text("Fit")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                            Text("Regular Fit")
-                                .font(.headline)
+                        
+                        if !item.gender.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Geschlecht")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                                Text(item.gender)
+                                    .font(.headline)
+                            }
+                        }
+                        
+                        if !item.color.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Farbe")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                                Text(item.color)
+                                    .font(.headline)
+                            }
+                        }
+                        
+                        if !item.material.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Material")
+                                    .font(.caption)
+                                    .foregroundColor(.gray)
+                                Text(item.material)
+                                    .font(.headline)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                     .padding(.top)
                     
-                    Button(action: {}) {
-                        Text("Add to Cart")
+                    Button(action: {
+                        if let url = URL(string: item.link) {
+                            UIApplication.shared.open(url)
+                        }
+                    }) {
+                        Text("Buy Now")
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)

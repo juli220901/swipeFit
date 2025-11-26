@@ -59,22 +59,14 @@ struct ProductDetailView: View {
                         .foregroundColor(.secondary)
                         .lineSpacing(4)
                     
-                    if !item.material.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Material")
-                                .font(.headline)
-                            Text(item.material)
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    HStack(spacing: 20) {
-                        if !item.color.isEmpty {
+                    // Details Grid
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                        if !item.category.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Color")
+                                Text("Kategorie")
                                     .font(.headline)
-                                Text(item.color)
+                                    .foregroundColor(.primary)
+                                Text(item.category)
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
@@ -82,14 +74,38 @@ struct ProductDetailView: View {
                         
                         if !item.gender.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Gender")
+                                Text("Geschlecht")
                                     .font(.headline)
+                                    .foregroundColor(.primary)
                                 Text(item.gender)
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
                         }
+                        
+                        if !item.color.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Farbe")
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                Text(item.color)
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        
+                        if !item.material.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Material")
+                                    .font(.headline)
+                                    .foregroundColor(.primary)
+                                Text(item.material)
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+                        }
                     }
+                    .padding(.top, 10)
                         
                     Spacer(minLength: 50)
                     
