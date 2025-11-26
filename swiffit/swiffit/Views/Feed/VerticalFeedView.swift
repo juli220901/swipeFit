@@ -97,7 +97,7 @@ struct ScrollableCardView: View {
                         // .disabled(true) // We need buttons to work now
                 }
                 // Make the card fill the safe area properly
-                .frame(width: geometry.size.width - 20, height: geometry.size.height - 40)
+                .frame(height: geometry.size.height - 40)
                 .cornerRadius(20)
                 .shadow(radius: 5)
                 .padding(.vertical, 20)
@@ -177,6 +177,7 @@ struct ScrollableCardView: View {
                     Spacer(minLength: 100) // Extra scroll space
                 }
                 .padding(24)
+                .frame(maxWidth: .infinity)
                 .background(Color.white)
                 // Rounded top corners for the details sheet effect
                 .clipShape(RoundedRectangle(cornerRadius: 20))
@@ -184,7 +185,9 @@ struct ScrollableCardView: View {
                 // Overlap the card slightly
                 .offset(y: -20)
             }
+            .padding(.horizontal, 10)
         }
+        .frame(width: geometry.size.width)
         // Important: The background of the ScrollView must be clear so swipes outside content don't register?
         // Actually we want to catch swipes.
         .background(Color.clear)
