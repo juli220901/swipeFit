@@ -7,6 +7,78 @@ struct VerticalFeedView: View {
     
     var body: some View {
         GeometryReader { geometry in
+            VStack(spacing: 0) {
+                // Filter Bar
+                HStack {
+                    Menu {
+                        Button("All", action: { viewModel.selectedCategory = nil })
+                        ForEach(viewModel.availableCategories, id: \.self) { category in
+                            Button(category) {
+                                viewModel.selectedCategory = category
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text(viewModel.selectedCategory ?? "Kategorie")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(8)
+                        .foregroundColor(.primary)
+                    }
+                    
+                    Menu {
+                        Button("All", action: { viewModel.selectedColor = nil })
+                        ForEach(viewModel.availableColors, id: \.self) { color in
+                            Button(color) {
+                                viewModel.selectedColor = color
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text(viewModel.selectedColor ?? "Farbe")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(8)
+                        .foregroundColor(.primary)
+                    }
+                    
+                    Menu {
+                        Button("All", action: { viewModel.selectedGender = nil })
+                        ForEach(viewModel.availableGenders, id: \.self) { gender in
+                            Button(gender) {
+                                viewModel.selectedGender = gender
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text(viewModel.selectedGender ?? "Geschlecht")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(8)
+                        .foregroundColor(.primary)
+                    }
+                    
+                    if viewModel.selectedCategory != nil || viewModel.selectedColor != nil || viewModel.selectedGender != nil {
+                        Button(action: { viewModel.clearFilters() }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.gray)
+                        }
+                    }
+                    
+                    Spacer()
+                }
+                .padding(.horizontal)
+                .padding(.top, 8)
+                .padding(.bottom, 4)
+
+                // Use GeometryReader to pass the available space for the card area
+                GeometryReader { cardSpace in
             ZStack {
                 if stackItems.isEmpty {
                     VStack {
@@ -23,13 +95,13 @@ struct VerticalFeedView: View {
                         .padding()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.white) // Ensure background is white to prevent transparency issues
                 } else {
-                    // Show only top 2 items for performance and correct stacking order
-                    // We use prefix(2) so we show the first two items (Index 0 and 1).
-                    // We reverse them so Index 1 is drawn first (Bottom), and Index 0 is drawn last (Top).
+                            // Show only top 2 items
                     ForEach(Array(stackItems.prefix(2).reversed()), id: \.id) { item in
                         ScrollableCardView(item: item,
-                                           geometry: geometry,
+                                                   // Use cardSpace here, not the outer geometry
+                                                   geometry: cardSpace, 
                                            onSwipeRight: {
                                                viewModel.swipeRight(item: item)
                                                removeItem(item)
@@ -41,7 +113,9 @@ struct VerticalFeedView: View {
                                            onUndo: history.isEmpty ? nil : {
                                                undoSwipe()
                                            })
-                            .id(item.id) // Force distinct identity to prevent state reuse issues
+                                    .id(item.id)
+                            }
+                        }
                     }
                 }
             }
@@ -55,11 +129,9 @@ struct VerticalFeedView: View {
                 viewModel.loadData()
             }
         }
-        .onReceive(viewModel.$items) { newItems in
-            // Update stack when data arrives from API
-            if stackItems.isEmpty {
-                stackItems = newItems
-            }
+        .onReceive(viewModel.$stackID) { _ in
+            // Update stack only when the logical list changes (filter, load), not on item mutation
+            stackItems = viewModel.items
         }
     }
     
@@ -139,20 +211,20 @@ struct ScrollableCardView: View {
                         if !item.color.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Farbe")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
+                                .font(.caption)
+                                .foregroundColor(.gray)
                                 Text(item.color)
-                                    .font(.headline)
-                            }
+                                .font(.headline)
+                        }
                         }
                         
                         if !item.material.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Material")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
+                                .font(.caption)
+                                .foregroundColor(.gray)
                                 Text(item.material)
-                                    .font(.headline)
+                                .font(.headline)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }

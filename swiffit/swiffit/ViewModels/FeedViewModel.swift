@@ -3,8 +3,28 @@ import Combine
 
 class FeedViewModel: ObservableObject {
     @Published var items: [ClothingItem] = []
+    @Published var stackID = UUID() // Unique ID to force stack reset when list changes
     @Published var groups: [FavoriteGroup] = [] // Groups
     @Published var isLoading = false
+    
+    // Filtering
+    private var allItems: [ClothingItem] = []
+    
+    @Published var selectedCategory: String? = nil { didSet { applyFilters() } }
+    @Published var selectedColor: String? = nil { didSet { applyFilters() } }
+    @Published var selectedGender: String? = nil { didSet { applyFilters() } }
+    
+    var availableCategories: [String] {
+        Array(Set(allItems.map { $0.category })).sorted()
+    }
+    
+    var availableColors: [String] {
+        Array(Set(allItems.map { $0.color })).sorted()
+    }
+    
+    var availableGenders: [String] {
+        Array(Set(allItems.map { $0.gender })).sorted()
+    }
     
     private let favoritesKey = "saved_favorites_ids_v3" // Strings
     private let groupsKey = "saved_favorite_groups"
@@ -58,7 +78,34 @@ class FeedViewModel: ObservableObject {
                 processedItems[i].isFavorite = true
             }
         }
-        self.items = processedItems
+        
+        self.allItems = processedItems
+        applyFilters()
+    }
+    
+    private func applyFilters() {
+        var filtered = allItems
+        
+        if let category = selectedCategory {
+            filtered = filtered.filter { $0.category == category }
+        }
+        
+        if let color = selectedColor {
+            filtered = filtered.filter { $0.color == color }
+        }
+        
+        if let gender = selectedGender {
+            filtered = filtered.filter { $0.gender == gender }
+        }
+        
+        self.items = filtered
+        self.stackID = UUID()
+    }
+    
+    func clearFilters() {
+        selectedCategory = nil
+        selectedColor = nil
+        selectedGender = nil
     }
     
     func toggleFavorite(item: ClothingItem) {
