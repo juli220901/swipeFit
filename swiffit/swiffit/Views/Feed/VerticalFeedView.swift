@@ -127,12 +127,15 @@ struct VerticalFeedView: View {
                         .foregroundColor(.primary)
                     }
                     
+                    // Remove "Clear All" button to prevent layout issues
+                    /*
                     if !viewModel.selectedCategories.isEmpty || !viewModel.selectedColors.isEmpty || !viewModel.selectedGenders.isEmpty {
                         Button(action: { viewModel.clearFilters() }) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(.gray)
                         }
                     }
+                    */
                     
                     Spacer()
                 }

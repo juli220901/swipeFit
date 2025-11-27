@@ -55,6 +55,128 @@ struct FavoritesView: View {
                 }
                 .background(Color.white)
                 
+                // Filter Bar
+                HStack {
+                    Menu {
+                        Button(action: {
+                            viewModel.favSelectedCategories.removeAll()
+                            viewModel.favoritesUpdateID = UUID()
+                        }) {
+                            HStack {
+                                Text("All")
+                                if viewModel.favSelectedCategories.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark").foregroundColor(.black)
+                                }
+                            }
+                        }
+                        ForEach(viewModel.favAvailableCategories, id: \.self) { category in
+                            Button(action: { viewModel.toggleFavCategory(category) }) {
+                                HStack {
+                                    Text(category)
+                                    if viewModel.favSelectedCategories.contains(category) {
+                                        Spacer()
+                                        Image(systemName: "checkmark").foregroundColor(.black)
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Kategorie")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(8)
+                        .foregroundColor(.primary)
+                    }
+                    
+                    Menu {
+                        Button(action: {
+                            viewModel.favSelectedColors.removeAll()
+                            viewModel.favoritesUpdateID = UUID()
+                        }) {
+                            HStack {
+                                Text("All")
+                                if viewModel.favSelectedColors.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark").foregroundColor(.black)
+                                }
+                            }
+                        }
+                        ForEach(viewModel.favAvailableColors, id: \.self) { color in
+                            Button(action: { viewModel.toggleFavColor(color) }) {
+                                HStack {
+                                    Text(color)
+                                    if viewModel.favSelectedColors.contains(color) {
+                                        Spacer()
+                                        Image(systemName: "checkmark").foregroundColor(.black)
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Farbe")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(8)
+                        .foregroundColor(.primary)
+                    }
+                    
+                    Menu {
+                        Button(action: {
+                            viewModel.favSelectedGenders.removeAll()
+                            viewModel.favoritesUpdateID = UUID()
+                        }) {
+                            HStack {
+                                Text("All")
+                                if viewModel.favSelectedGenders.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark").foregroundColor(.black)
+                                }
+                            }
+                        }
+                        ForEach(viewModel.favAvailableGenders, id: \.self) { gender in
+                            Button(action: { viewModel.toggleFavGender(gender) }) {
+                                HStack {
+                                    Text(gender)
+                                    if viewModel.favSelectedGenders.contains(gender) {
+                                        Spacer()
+                                        Image(systemName: "checkmark").foregroundColor(.black)
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Geschlecht")
+                            Image(systemName: "chevron.down")
+                        }
+                        .padding(8)
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(8)
+                        .foregroundColor(.primary)
+                    }
+                    
+                    // Remove "Clear All" button to prevent layout issues
+                    /*
+                    if !viewModel.favSelectedCategories.isEmpty || !viewModel.favSelectedColors.isEmpty || !viewModel.favSelectedGenders.isEmpty {
+                        Button(action: { viewModel.clearFavFilters() }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.gray)
+                        }
+                    }
+                    */
+                    
+                    Spacer()
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                
                 Divider()
                 
                 // Items Grid
@@ -143,6 +265,7 @@ struct FavoritesView: View {
                 // We can rely on viewModel changes.
             }
             .navigationTitle("Favorites")
+            .navigationBarTitleDisplayMode(.inline) // Use inline title to save space at the top
             .onAppear {
                 // Refresh list when returning from detail view
                 refreshTrigger = UUID()
@@ -167,18 +290,38 @@ struct FavoritesView: View {
                 AddToGroupView(item: item, viewModel: viewModel)
             }
         }
+        .navigationViewStyle(.stack) // Ensures consistent layout
     }
     
     func getDisplayedItems() -> [Product] {
         // Hack to ensure body re-evaluates when favorites update
         let _ = viewModel.favoritesUpdateID
         
+        var itemsToDisplay = viewModel.favoriteItems
+        
+        // 1. Apply Group Filter
         if let groupID = selectedGroupID {
             if let group = viewModel.groups.first(where: { $0.id == groupID }) {
-                return viewModel.favoriteItems.filter { group.itemIDs.contains($0.id) }
+                itemsToDisplay = itemsToDisplay.filter { group.itemIDs.contains($0.id) }
             }
         }
-        return viewModel.favoriteItems
+        
+        // 2. Apply Category Filter
+        if !viewModel.favSelectedCategories.isEmpty {
+            itemsToDisplay = itemsToDisplay.filter { viewModel.favSelectedCategories.contains($0.category) }
+        }
+        
+        // 3. Apply Color Filter
+        if !viewModel.favSelectedColors.isEmpty {
+            itemsToDisplay = itemsToDisplay.filter { viewModel.favSelectedColors.contains($0.color) }
+        }
+        
+        // 4. Apply Gender Filter
+        if !viewModel.favSelectedGenders.isEmpty {
+            itemsToDisplay = itemsToDisplay.filter { viewModel.favSelectedGenders.contains($0.gender) }
+        }
+        
+        return itemsToDisplay
     }
 }
 
@@ -243,3 +386,4 @@ struct AddToGroupView: View {
         }
     }
 }
+

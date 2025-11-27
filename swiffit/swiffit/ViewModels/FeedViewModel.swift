@@ -12,6 +12,11 @@ class FeedViewModel: ObservableObject {
     @Published var selectedColors: Set<String> = [] { didSet { applyFilters() } }
     @Published var selectedGenders: Set<String> = [] { didSet { applyFilters() } }
     
+    // Independent filters for Favorites View
+    @Published var favSelectedCategories: Set<String> = []
+    @Published var favSelectedColors: Set<String> = []
+    @Published var favSelectedGenders: Set<String> = []
+    
     @Published var groups: [FavoriteGroup] = []
     
     // MARK: - Private Properties
@@ -86,6 +91,7 @@ class FeedViewModel: ObservableObject {
     
     // MARK: - Filtering
     
+    // Feed Filters Helpers
     var availableCategories: [String] {
         Array(Set(allItems.map { $0.category })).sorted()
     }
@@ -96,6 +102,19 @@ class FeedViewModel: ObservableObject {
     
     var availableGenders: [String] {
         Array(Set(allItems.map { $0.gender })).sorted()
+    }
+    
+    // Favorites Filters Helpers (based on favoriteItems only)
+    var favAvailableCategories: [String] {
+        Array(Set(favoriteItems.map { $0.category })).sorted()
+    }
+    
+    var favAvailableColors: [String] {
+        Array(Set(favoriteItems.map { $0.color })).sorted()
+    }
+    
+    var favAvailableGenders: [String] {
+        Array(Set(favoriteItems.map { $0.gender })).sorted()
     }
     
     private func applyFilters() {
@@ -143,6 +162,32 @@ class FeedViewModel: ObservableObject {
         selectedGenders.removeAll()
     }
     
+    // Favorites Filter Logic
+    func toggleFavCategory(_ category: String) {
+        if favSelectedCategories.contains(category) { favSelectedCategories.remove(category) }
+        else { favSelectedCategories.insert(category) }
+        favoritesUpdateID = UUID() // Force UI update
+    }
+    
+    func toggleFavColor(_ color: String) {
+        if favSelectedColors.contains(color) { favSelectedColors.remove(color) }
+        else { favSelectedColors.insert(color) }
+        favoritesUpdateID = UUID() // Force UI update
+    }
+    
+    func toggleFavGender(_ gender: String) {
+        if favSelectedGenders.contains(gender) { favSelectedGenders.remove(gender) }
+        else { favSelectedGenders.insert(gender) }
+        favoritesUpdateID = UUID() // Force UI update
+    }
+    
+    func clearFavFilters() {
+        favSelectedCategories.removeAll()
+        favSelectedColors.removeAll()
+        favSelectedGenders.removeAll()
+        favoritesUpdateID = UUID() // Force UI update
+    }
+    
     // MARK: - Feed Generation (Static / Random)
     
     /// Pulls the next item from the backlog to the visible queue (Simple FIFO/Random)
@@ -174,11 +219,11 @@ class FeedViewModel: ObservableObject {
             debugLastAction = "LIKE: \(item.category) (Static)"
             
             // Mark favorite logic
-            if let index = allItems.firstIndex(where: { $0.id == item.id }) {
-                allItems[index].isFavorite = true
-                saveFavorites()
-            }
-            
+        if let index = allItems.firstIndex(where: { $0.id == item.id }) {
+            allItems[index].isFavorite = true
+            saveFavorites()
+        }
+        
         } else {
             debugLastAction = "DISLIKE: \(item.category) (Static)"
         }
