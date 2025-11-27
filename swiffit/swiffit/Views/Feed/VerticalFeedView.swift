@@ -2,8 +2,7 @@ import SwiftUI
 
 struct VerticalFeedView: View {
     @ObservedObject var viewModel: FeedViewModel
-    // @State private var stackItems: [ClothingItem] = [] // Removed in favor of viewModel.items
-    @State private var history: [ClothingItem] = []
+    @State private var history: [Product] = []
     @State private var startTime: Date?
     
     var body: some View {
@@ -11,7 +10,6 @@ struct VerticalFeedView: View {
             VStack(spacing: 0) {
                 // Filter Bar
                 HStack {
-                    // ... (keep filter bar code as is, it uses viewModel directly)
                     Menu {
                         Button(action: {
                             viewModel.selectedCategories.removeAll()
@@ -136,16 +134,6 @@ struct VerticalFeedView: View {
                         }
                     }
                     
-                    // Reset Algorithm Button (Debug)
-                    Button(action: {
-                        viewModel.resetAlgorithm()
-                        viewModel.loadData() // Also reload data to reflect reset
-                    }) {
-                        Image(systemName: "arrow.counterclockwise.circle")
-                            .foregroundColor(.red)
-                    }
-                    .padding(.leading, 8)
-                    
                     Spacer()
                 }
                 .padding(.horizontal)
@@ -168,14 +156,6 @@ struct VerticalFeedView: View {
                             history.removeAll()
                         }
                         .padding()
-                        
-                        Button("Reset Learning & Start Over") {
-                            viewModel.resetAlgorithm()
-                            viewModel.loadData()
-                            history.removeAll()
-                        }
-                        .padding()
-                        .foregroundColor(.red)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(Color.white) // Ensure background is white to prevent transparency issues
@@ -192,6 +172,10 @@ struct VerticalFeedView: View {
                                                handleSwipe(item: item, direction: .left)
                                            },
                                            onDetailsViewed: {
+                                               // View event is now handled in handleSwipeInteraction if swiped,
+                                               // but if just viewed without swiping away?
+                                               // recordInteraction(.details) is for expanding the sheet.
+                                               // We can keep this for explicit "Details Viewed" event.
                                                viewModel.recordInteraction(item: item, type: .details)
                                            },
                                            onUndo: history.isEmpty ? nil : {
@@ -217,7 +201,7 @@ struct VerticalFeedView: View {
     
     enum SwipeDirection { case right, left }
     
-    private func handleSwipe(item: ClothingItem, direction: SwipeDirection) {
+    private func handleSwipe(item: Product, direction: SwipeDirection) {
         let duration = Date().timeIntervalSince(startTime ?? Date())
         
         // Add to history before removing
@@ -225,20 +209,9 @@ struct VerticalFeedView: View {
         
         withAnimation {
             if direction == .right {
-                viewModel.swipeRight(item: item) // Records interaction inside VM
-                // Also record duration? VM.swipeRight only does .like.
-                // We should record duration separately if needed, but VM.recordInteraction handles it.
-                // Actually VM.swipeRight records .like. 
-                // We should call recordInteraction with duration manually here?
-                // VM.swipeRight implementation: recordInteraction(..., type: .like)
-                // It doesn't take duration.
-                // Let's rely on the fact that 'view' interaction is implicit or we can add it.
-                // The plan said: "Duration > 3s: +Low score". This is 'view' type.
-                
-                viewModel.recordInteraction(item: item, type: .view, duration: duration)
+                viewModel.handleSwipeInteraction(item: item, direction: .right, duration: duration)
             } else {
-                viewModel.swipeLeft(item: item)
-                viewModel.recordInteraction(item: item, type: .view, duration: duration)
+                viewModel.handleSwipeInteraction(item: item, direction: .left, duration: duration)
             }
         }
     }
@@ -253,7 +226,7 @@ struct VerticalFeedView: View {
 }
 
 struct ScrollableCardView: View {
-    let item: ClothingItem
+    let item: Product
     let geometry: GeometryProxy
     let onSwipeRight: () -> Void
     let onSwipeLeft: () -> Void
@@ -375,14 +348,14 @@ struct ScrollableCardView: View {
             ZStack {
                 if offset.width > 0 {
                     Rectangle()
-                        .fill(Color.green.opacity(0.3))
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
+                    .fill(Color.green.opacity(0.3))
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
                 } else if offset.width < 0 {
                     Rectangle()
-                        .fill(Color.red.opacity(0.3))
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
+                    .fill(Color.red.opacity(0.3))
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
                 }
             }
         )

@@ -6,7 +6,9 @@ struct FavoritesView: View {
     @State private var selectedGroupID: UUID?
     @State private var showCreateGroup = false
     @State private var newGroupName = ""
-    @State private var itemToAddToGroup: ClothingItem?
+    @State private var itemToAddToGroup: Product?
+    
+    @State private var refreshTrigger = UUID() // Local state to force list refresh
     
     let columns = [
         GridItem(.flexible()),
@@ -57,18 +59,19 @@ struct FavoritesView: View {
                 
                 // Items Grid
                 ScrollView {
+                    // We compute displayedItems directly in the body to ensure reactivity
                     let displayedItems = getDisplayedItems()
                     
                     if displayedItems.isEmpty {
                         VStack {
                             Spacer()
                             Image(systemName: "heart.slash")
-                                .font(.system(size: 50))
-                                .foregroundColor(.gray)
-                                .padding()
+                            .font(.system(size: 50))
+                            .foregroundColor(.gray)
+                            .padding()
                             Text(selectedGroupID == nil ? "No favorites yet" : "No items in this group")
-                                .font(.headline)
-                                .foregroundColor(.gray)
+                            .font(.headline)
+                            .foregroundColor(.gray)
                             Spacer()
                         }
                         .frame(height: 300)
@@ -78,11 +81,12 @@ struct FavoritesView: View {
                                 NavigationLink(destination: PagingClothingDetailView(
                                     items: displayedItems,
                                     selectedIndex: index,
-                                    viewModel: viewModel
+                                    viewModel: viewModel,
+                                    groupID: selectedGroupID
                                 )) {
                                     VStack(alignment: .leading) {
                                         // Image Thumbnail
-                                        AsyncImage(url: URL(string: item.image)) { phase in
+                                        AsyncImage(url: item.imageLink) { phase in
                                             switch phase {
                                             case .empty:
                                                 Color.gray.aspectRatio(0.8, contentMode: .fit).overlay(ProgressView())
@@ -134,8 +138,21 @@ struct FavoritesView: View {
                         .padding()
                     }
                 }
+                .id(refreshTrigger) // Force redraw when trigger changes
+                // ID trick to force redraw if needed, but usually ObservedObject handles it.
+                // We can rely on viewModel changes.
             }
             .navigationTitle("Favorites")
+            .onAppear {
+                // Refresh list when returning from detail view
+                refreshTrigger = UUID()
+            }
+            .onReceive(viewModel.$favoritesUpdateID) { _ in
+                // Refresh list when data changes externally
+                refreshTrigger = UUID()
+            }
+            // Removed .id() as it breaks navigation if changed while in detail view
+            // .id(viewModel.favoritesUpdateID) 
             .alert("New Group", isPresented: $showCreateGroup) {
                 TextField("Group Name", text: $newGroupName)
                 Button("Create") {
@@ -152,7 +169,10 @@ struct FavoritesView: View {
         }
     }
     
-    func getDisplayedItems() -> [ClothingItem] {
+    func getDisplayedItems() -> [Product] {
+        // Hack to ensure body re-evaluates when favorites update
+        let _ = viewModel.favoritesUpdateID
+        
         if let groupID = selectedGroupID {
             if let group = viewModel.groups.first(where: { $0.id == groupID }) {
                 return viewModel.favoriteItems.filter { group.itemIDs.contains($0.id) }
@@ -188,7 +208,7 @@ struct GroupCard: View {
 }
 
 struct AddToGroupView: View {
-    let item: ClothingItem
+    let item: Product
     @ObservedObject var viewModel: FeedViewModel
     @Environment(\.presentationMode) var presentationMode
     

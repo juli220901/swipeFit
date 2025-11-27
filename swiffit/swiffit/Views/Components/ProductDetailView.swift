@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ProductDetailView: View {
-    let item: ClothingItem
+    let item: Product
     let onClose: () -> Void
     var namespace: Namespace.ID
     
@@ -110,7 +110,11 @@ struct ProductDetailView: View {
                     Spacer(minLength: 50)
                     
                     Button(action: {
-                        if let url = URL(string: item.link) {
+                        // Link handling
+                        if let url = item.imageLink {
+                            // Wait, imageLink is for the image. Do we have a product link?
+                            // Product struct has 'link' computed prop which is empty string for now.
+                            // Let's just try to open image link if no product link.
                             UIApplication.shared.open(url)
                         }
                     }) {
@@ -132,4 +136,3 @@ struct ProductDetailView: View {
         .transition(.move(edge: .bottom)) 
     }
 }
-

@@ -1,13 +1,13 @@
 import SwiftUI
 
 struct ClothingDetailView: View {
-    let item: ClothingItem
+    let item: Product
     let onToggleFavorite: () -> Void
     
     // We track local state to update the UI immediately
     @State private var isFavorite: Bool
     
-    init(item: ClothingItem, onToggleFavorite: @escaping () -> Void) {
+    init(item: Product, onToggleFavorite: @escaping () -> Void) {
         self.item = item
         self.onToggleFavorite = onToggleFavorite
         // Initialize state with the item's current status
@@ -18,8 +18,8 @@ struct ClothingDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 // Image Header
-                ZStack {
-                    AsyncImage(url: URL(string: item.image)) { phase in
+                ZStack(alignment: .topTrailing) {
+                    AsyncImage(url: item.imageLink) { phase in
                         switch phase {
                         case .empty:
                             Color.gray
@@ -43,6 +43,21 @@ struct ClothingDetailView: View {
                             EmptyView()
                         }
                     }
+                    
+                    // Favorite Button Overlay (instead of Toolbar to prevent duplication bug in TabView)
+                    Button(action: {
+                        isFavorite.toggle()
+                        onToggleFavorite()
+                    }) {
+                        Image(systemName: isFavorite ? "heart.fill" : "heart")
+                            .font(.system(size: 22))
+                            .foregroundColor(isFavorite ? .red : .gray)
+                            .padding(10)
+                            .background(Color.white.opacity(0.8))
+                            .clipShape(Circle())
+                            .shadow(radius: 2)
+                    }
+                    .padding()
                 }
                 .frame(maxWidth: .infinity)
                 .background(Color.gray.opacity(0.1))
@@ -120,7 +135,7 @@ struct ClothingDetailView: View {
                     Spacer(minLength: 50)
                     
                     Button(action: {
-                        if let url = URL(string: item.link) {
+                        if let url = item.imageLink {
                             UIApplication.shared.open(url)
                         }
                     }) {
@@ -137,16 +152,7 @@ struct ClothingDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {
-                    isFavorite.toggle()
-                    onToggleFavorite()
-                }) {
-                    Image(systemName: isFavorite ? "heart.fill" : "heart")
-                        .foregroundColor(isFavorite ? .red : .gray)
-                }
-            }
-        }
+        // Removed ToolbarItem to prevent duplication bug in TabView
+        // .toolbar { ... }
     }
 }

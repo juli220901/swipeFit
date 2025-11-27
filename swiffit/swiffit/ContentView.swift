@@ -16,8 +16,13 @@ struct ContentView: View {
                     Image(systemName: "heart.fill")
                     Text("Favorites")
                 }
+            
+            SettingsView(viewModel: viewModel)
+                .tabItem {
+                    Image(systemName: "gear")
+                    Text("Settings")
+                }
         }
         .accentColor(.black) // Or your brand color
     }
 }
-

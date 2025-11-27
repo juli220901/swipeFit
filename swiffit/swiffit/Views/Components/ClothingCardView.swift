@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ClothingCardView: View {
-    let item: ClothingItem
+    let item: Product
     let toggleFavoriteAction: () -> Void
     var onUndo: (() -> Void)? = nil
     
@@ -9,7 +9,7 @@ struct ClothingCardView: View {
         ZStack(alignment: .bottom) {
             // Background Image
             GeometryReader { geo in
-                AsyncImage(url: URL(string: item.image)) { phase in
+                AsyncImage(url: item.imageLink) { phase in
                     switch phase {
                     case .empty:
                         Color.gray
@@ -93,8 +93,12 @@ struct ClothingCardView: View {
 
 struct ClothingCardView_Previews: PreviewProvider {
     static var previews: some View {
+        // Mock Data needs to be updated or mapped if used here
+        // Since MockData.items returns [ClothingItem], we need to convert
+        let mockItem = Product(from: MockData.items[0])
+        
         ClothingCardView(
-            item: MockData.items[0],
+            item: mockItem,
             toggleFavoriteAction: {}
         )
     }
