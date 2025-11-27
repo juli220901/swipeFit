@@ -74,10 +74,12 @@ struct FavoritesView: View {
                         .frame(height: 300)
                     } else {
                         LazyVGrid(columns: columns, spacing: 16) {
-                            ForEach(displayedItems) { item in
-                                NavigationLink(destination: ClothingDetailView(item: item, onToggleFavorite: {
-                                    viewModel.toggleFavorite(item: item)
-                                })) {
+                            ForEach(Array(displayedItems.enumerated()), id: \.element.id) { index, item in
+                                NavigationLink(destination: PagingClothingDetailView(
+                                    items: displayedItems,
+                                    selectedIndex: index,
+                                    viewModel: viewModel
+                                )) {
                                     VStack(alignment: .leading) {
                                         // Image Thumbnail
                                         AsyncImage(url: URL(string: item.image)) { phase in

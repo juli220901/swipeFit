@@ -2,14 +2,16 @@ import SwiftUI
 
 struct VerticalFeedView: View {
     @ObservedObject var viewModel: FeedViewModel
-    @State private var stackItems: [ClothingItem] = []
+    // @State private var stackItems: [ClothingItem] = [] // Removed in favor of viewModel.items
     @State private var history: [ClothingItem] = []
+    @State private var startTime: Date?
     
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 // Filter Bar
                 HStack {
+                    // ... (keep filter bar code as is, it uses viewModel directly)
                     Menu {
                         Button(action: {
                             viewModel.selectedCategories.removeAll()
@@ -134,6 +136,16 @@ struct VerticalFeedView: View {
                         }
                     }
                     
+                    // Reset Algorithm Button (Debug)
+                    Button(action: {
+                        viewModel.resetAlgorithm()
+                        viewModel.loadData() // Also reload data to reflect reset
+                    }) {
+                        Image(systemName: "arrow.counterclockwise.circle")
+                            .foregroundColor(.red)
+                    }
+                    .padding(.leading, 8)
+                    
                     Spacer()
                 }
                 .padding(.horizontal)
@@ -143,7 +155,7 @@ struct VerticalFeedView: View {
                 // Use GeometryReader to pass the available space for the card area
                 GeometryReader { cardSpace in
             ZStack {
-                if stackItems.isEmpty {
+                if viewModel.items.isEmpty {
                     VStack {
                         Image(systemName: "checkmark.circle")
                             .font(.system(size: 50))
@@ -151,27 +163,36 @@ struct VerticalFeedView: View {
                         Text("You're all caught up!")
                             .font(.headline)
                         
-                        Button("Reset") {
-                            stackItems = viewModel.items
+                        Button("Start Over") {
+                            viewModel.loadData() // Reload
                             history.removeAll()
                         }
                         .padding()
+                        
+                        Button("Reset Learning & Start Over") {
+                            viewModel.resetAlgorithm()
+                            viewModel.loadData()
+                            history.removeAll()
+                        }
+                        .padding()
+                        .foregroundColor(.red)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(Color.white) // Ensure background is white to prevent transparency issues
                 } else {
                             // Show only top 2 items
-                    ForEach(Array(stackItems.prefix(2).reversed()), id: \.id) { item in
+                    ForEach(Array(viewModel.items.prefix(2).reversed()), id: \.id) { item in
                         ScrollableCardView(item: item,
                                                    // Use cardSpace here, not the outer geometry
                                                    geometry: cardSpace, 
                                            onSwipeRight: {
-                                               viewModel.swipeRight(item: item)
-                                               removeItem(item)
+                                               handleSwipe(item: item, direction: .right)
                                            },
                                            onSwipeLeft: {
-                                               viewModel.swipeLeft(item: item)
-                                               removeItem(item)
+                                               handleSwipe(item: item, direction: .left)
+                                           },
+                                           onDetailsViewed: {
+                                               viewModel.recordInteraction(item: item, type: .details)
                                            },
                                            onUndo: history.isEmpty ? nil : {
                                                undoSwipe()
@@ -184,31 +205,49 @@ struct VerticalFeedView: View {
             }
         }
         .onAppear {
-            if stackItems.isEmpty {
-                stackItems = viewModel.items
-            }
-            // Retry load if empty
-            if stackItems.isEmpty && viewModel.items.isEmpty {
+            if viewModel.items.isEmpty {
                 viewModel.loadData()
             }
+            startTime = Date()
         }
-        .onReceive(viewModel.$stackID) { _ in
-            // Update stack only when the logical list changes (filter, load), not on item mutation
-            stackItems = viewModel.items
+        .onChange(of: viewModel.items.first?.id) {
+            startTime = Date()
         }
     }
     
-    private func removeItem(_ item: ClothingItem) {
+    enum SwipeDirection { case right, left }
+    
+    private func handleSwipe(item: ClothingItem, direction: SwipeDirection) {
+        let duration = Date().timeIntervalSince(startTime ?? Date())
+        
+        // Add to history before removing
+        history.append(item)
+        
         withAnimation {
-            history.append(item)
-            stackItems.removeAll { $0.id == item.id }
+            if direction == .right {
+                viewModel.swipeRight(item: item) // Records interaction inside VM
+                // Also record duration? VM.swipeRight only does .like.
+                // We should record duration separately if needed, but VM.recordInteraction handles it.
+                // Actually VM.swipeRight records .like. 
+                // We should call recordInteraction with duration manually here?
+                // VM.swipeRight implementation: recordInteraction(..., type: .like)
+                // It doesn't take duration.
+                // Let's rely on the fact that 'view' interaction is implicit or we can add it.
+                // The plan said: "Duration > 3s: +Low score". This is 'view' type.
+                
+                viewModel.recordInteraction(item: item, type: .view, duration: duration)
+            } else {
+                viewModel.swipeLeft(item: item)
+                viewModel.recordInteraction(item: item, type: .view, duration: duration)
+            }
         }
     }
     
     private func undoSwipe() {
         guard let lastItem = history.popLast() else { return }
         withAnimation {
-            stackItems.insert(lastItem, at: 0)
+            // We need to add it back to VM items at index 0
+            viewModel.items.insert(lastItem, at: 0)
         }
     }
 }
@@ -218,6 +257,7 @@ struct ScrollableCardView: View {
     let geometry: GeometryProxy
     let onSwipeRight: () -> Void
     let onSwipeLeft: () -> Void
+    let onDetailsViewed: () -> Void
     let onUndo: (() -> Void)?
     
     @State private var offset = CGSize.zero
@@ -293,6 +333,9 @@ struct ScrollableCardView: View {
                         }
                     }
                     .padding(.top)
+                    .onAppear {
+                        onDetailsViewed()
+                    }
                     
                     Button(action: {
                         if let url = URL(string: item.link) {
@@ -300,12 +343,12 @@ struct ScrollableCardView: View {
                         }
                     }) {
                         Text("Buy Now")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.black)
-                            .cornerRadius(12)
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.black)
+                        .cornerRadius(12)
                     }
                     .padding(.top, 20)
                     
