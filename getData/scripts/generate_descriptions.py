@@ -6,7 +6,7 @@ import sys
 import os
 
 # Konfiguration
-INPUT_FILE = '../data/uniqlo_final.csv'
+INPUT_FILE = '../data/daten_bereinigt.csv'
 OUTPUT_FILE = '../data/uniqlo_final_with_new_desc.csv'
 OLLAMA_API_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "llama3.1" # Oder ein anderes Modell wie 'mistral', 'gemma', etc.
