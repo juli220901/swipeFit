@@ -1,17 +1,21 @@
 import torch
 from transformers import CLIPProcessor, CLIPModel
-from PIL import Image
-import requests
-import pandas as pd
 import json
 import os
-from io import BytesIO
 from tqdm import tqdm
 
 def generate_embeddings():
     # Configuration
-    DATA_PATH = "getData/data/daten_bereinigt.csv"
-    OUTPUT_PATH = "getData/data/products_with_embeddings.json"
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    DATA_PATH = os.path.join(BASE_DIR, "data", "processed_products.json")
+    # We'll save to the same file or a new one? User said "add the embeddings there". 
+    # Usually "there" means the input file object, but modifying input files in place can be risky.
+    # However, the user might expect the processed_products.json to now contain embeddings.
+    # Let's save to products_with_embeddings.json to be safe, but adhering to the "clean data -> embeddings" pipeline.
+    # Or I can overwrite processed_products.json if that's what "there" implies.
+    # Let's stick to the existing output convention but use the new data structure.
+    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "products_with_embeddings.json")
+    
     MODEL_ID = "openai/clip-vit-base-patch32"
     
     # Device setup
@@ -24,72 +28,77 @@ def generate_embeddings():
     
     print(f"Using device: {device}")
 
+    # Check internet connection to Hugging Face
+    try:
+        import requests
+        print("Checking connection to huggingface.co...")
+        response = requests.get("https://huggingface.co", timeout=5)
+        print(f"Connection status: {response.status_code}")
+    except Exception as e:
+        print(f"Warning: Could not connect to huggingface.co: {e}")
+        print("Model loading may fail if not cached locally.")
+
     # Load Model
     print(f"Loading CLIP model: {MODEL_ID}...")
-    model = CLIPModel.from_pretrained(MODEL_ID).to(device)
-    processor = CLIPProcessor.from_pretrained(MODEL_ID)
+    try:
+        model = CLIPModel.from_pretrained(MODEL_ID).to(device)
+        processor = CLIPProcessor.from_pretrained(MODEL_ID)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print(f"Error loading model: {e}")
+        return
 
     # Load Data
-    print("Loading data...")
-    df = pd.read_csv(DATA_PATH)
+    print(f"Loading data from {DATA_PATH}...")
+    try:
+        with open(DATA_PATH, 'r', encoding='utf-8') as f:
+            items = json.load(f)
+    except FileNotFoundError:
+        print(f"File not found: {DATA_PATH}")
+        return
+    
+    print(f"Processing {len(items)} items...")
+    
+    # Batch processing for efficiency (optional, but good for text)
+    # processing one by one for simplicity and progress bar
     
     results = []
     
-    # Process each item
-    print(f"Processing {len(df)} items...")
-    
-    for index, row in tqdm(df.iterrows(), total=len(df)):
+    for item in tqdm(items):
         try:
-            image_url = row['image_link']
+            # We use the optimized embedding_text
+            text_input = item.get('embedding_text', '')
             
-            # Skip if no URL
-            if pd.isna(image_url) or not isinstance(image_url, str):
+            if not text_input:
+                # Fallback to title if empty
+                text_input = item.get('title', '')
+            
+            if not text_input:
+                print(f"Skipping item {item.get('id')} due to missing text.")
+                results.append(item) # Keep item without embedding? or skip? Better to keep.
                 continue
-                
-            # Download image
-            response = requests.get(image_url, timeout=10)
-            response.raise_for_status()
-            image = Image.open(BytesIO(response.content)).convert("RGB")
-            
+
             # Prepare inputs
-            inputs = processor(images=image, return_tensors="pt").to(device)
+            # Truncation is important as CLIP has a max context length (77 tokens usually)
+            inputs = processor(text=[text_input], return_tensors="pt", padding=True, truncation=True).to(device)
             
             # Generate embedding
             with torch.no_grad():
-                image_features = model.get_image_features(**inputs)
+                text_features = model.get_text_features(**inputs)
             
-            # Convert to list for JSON serialization
-            # Normalize the vector (important for cosine similarity later)
-            image_features = image_features / image_features.norm(p=2, dim=-1, keepdim=True)
-            embedding = image_features.cpu().numpy().tolist()[0]
+            # Normalize
+            text_features = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
+            embedding = text_features.cpu().numpy().tolist()[0]
             
-            # Construct Item Profile
-            item_profile = {
-                "item_id": str(index), # Using index as ID for now
-                "brand": row.get('brand', ''),
-                "title": row.get('title', ''),
-                "price": row.get('price', ''),
-                "price_numeric": float(row.get('price_numeric', 0)) if pd.notna(row.get('price_numeric')) else 0.0,
-                "original_image_url": image_url,
-                "link": row.get('link', ''),
-                
-                # Explicit Metadata
-                "category": row.get('category', ''),
-                "category_specific": row.get('category_specifc', ''), # Note typo in CSV header 'category_specifc'
-                "gender": row.get('gender', ''),
-                "color_primary": row.get('color', ''),
-                "material": row.get('material', ''),
-                "description": row.get('description', ''),
-                "description_new": row.get('description_new', ''),
-                
-                # Embedding
-                "image_embedding": embedding
-            }
+            # Add embedding to item
+            item['embedding'] = embedding
             
-            results.append(item_profile)
+            results.append(item)
             
         except Exception as e:
-            print(f"Error processing item {index}: {e}")
+            print(f"Error processing item {item.get('id')}: {e}")
+            results.append(item) # Keep item even if embedding failed
             continue
 
     # Save to JSON
@@ -101,4 +110,3 @@ def generate_embeddings():
 
 if __name__ == "__main__":
     generate_embeddings()
-
