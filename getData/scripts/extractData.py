@@ -14,7 +14,7 @@ import re
 
 # --- KONFIGURATION ---
 INPUT_FILE = "../data/urls.txt"
-OUTPUT_FILE = "../data/uniqlo_final2.csv"
+OUTPUT_FILE = "../data/1_raw_scraped.csv"
 MODEL_NAME = "llama3.1"
 OLLAMA_URL = "http://localhost:11434"
 # ---------------------

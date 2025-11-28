@@ -224,11 +224,14 @@ def process_data(input_file, output_file):
 
 if __name__ == "__main__":
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    INPUT_PATH = os.path.join(BASE_DIR, "data", "daten_bereinigt.csv")
-    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "processed_products.json")
+    INPUT_PATH = os.path.join(BASE_DIR, "data", "3_data_with_descriptions.csv")
+    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "4_processed_structure.json")
     
     if not os.path.exists(INPUT_PATH):
-        INPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/daten_bereinigt.csv"
-        OUTPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/processed_products.json"
+        # Fallback for different execution contexts (e.g., direct run vs module)
+        # This fallback is brittle, ideally stick to relative paths from BASE_DIR
+        print(f"Warning: {INPUT_PATH} not found. Checking absolute paths...")
+        INPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/3_data_with_descriptions.csv"
+        OUTPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/4_processed_structure.json"
         
     process_data(INPUT_PATH, OUTPUT_PATH)

@@ -7,14 +7,14 @@ from tqdm import tqdm
 def generate_embeddings():
     # Configuration
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    DATA_PATH = os.path.join(BASE_DIR, "data", "processed_products.json")
+    DATA_PATH = os.path.join(BASE_DIR, "data", "4_processed_structure.json")
     # We'll save to the same file or a new one? User said "add the embeddings there". 
     # Usually "there" means the input file object, but modifying input files in place can be risky.
     # However, the user might expect the processed_products.json to now contain embeddings.
     # Let's save to products_with_embeddings.json to be safe, but adhering to the "clean data -> embeddings" pipeline.
     # Or I can overwrite processed_products.json if that's what "there" implies.
     # Let's stick to the existing output convention but use the new data structure.
-    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "products_with_embeddings.json")
+    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "5_final_app_data.json")
     
     MODEL_ID = "openai/clip-vit-base-patch32"
     
