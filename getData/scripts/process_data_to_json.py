@@ -2,6 +2,15 @@ import csv
 import json
 import re
 import os
+import argparse
+import math
+
+# Try importing numpy, but fallback to math if not available (to avoid breaking basic usage)
+try:
+    import numpy as np
+    HAS_NUMPY = True
+except ImportError:
+    HAS_NUMPY = False
 
 # Define keywords for tagging
 STYLES = {
@@ -222,16 +231,103 @@ def process_data(input_file, output_file):
     
     print("Done.")
 
-if __name__ == "__main__":
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    INPUT_PATH = os.path.join(BASE_DIR, "data", "3_data_with_descriptions.csv")
-    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "4_processed_structure.json")
+def fuse_embeddings(input_file, output_file):
+    print(f"Fusing embeddings from {input_file}...")
     
-    if not os.path.exists(INPUT_PATH):
-        # Fallback for different execution contexts (e.g., direct run vs module)
-        # This fallback is brittle, ideally stick to relative paths from BASE_DIR
-        print(f"Warning: {INPUT_PATH} not found. Checking absolute paths...")
-        INPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/3_data_with_descriptions.csv"
-        OUTPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/4_processed_structure.json"
+    try:
+        with open(input_file, 'r', encoding='utf-8') as f:
+            items = json.load(f)
+    except FileNotFoundError:
+        print(f"Error: Input file not found at {input_file}")
+        return
+
+    fused_count = 0
+    
+    for item in items:
+        # Get vectors
+        text_vec = item.get('embedding')
+        img_vec = item.get('image_embedding')
         
-    process_data(INPUT_PATH, OUTPUT_PATH)
+        hybrid_vec = None
+        
+        if text_vec and img_vec:
+            if HAS_NUMPY:
+                v_text = np.array(text_vec)
+                v_img = np.array(img_vec)
+                
+                # Weighted Average (0.5 each)
+                v_hybrid = (0.5 * v_text) + (0.5 * v_img)
+                
+                # L2 Normalize
+                norm = np.linalg.norm(v_hybrid)
+                if norm > 0:
+                    v_hybrid = v_hybrid / norm
+                
+                hybrid_vec = v_hybrid.tolist()
+            else:
+                # Manual Fusion
+                combined = [(0.5 * t) + (0.5 * i) for t, i in zip(text_vec, img_vec)]
+                norm = math.sqrt(sum(x*x for x in combined))
+                if norm > 0:
+                    hybrid_vec = [x/norm for x in combined]
+                else:
+                    hybrid_vec = combined
+            
+            fused_count += 1
+            
+        elif text_vec:
+            # Fallback: Just use text
+            hybrid_vec = text_vec
+        elif img_vec:
+            # Fallback: Just use image
+            hybrid_vec = img_vec
+            
+        if hybrid_vec:
+            # Update 'embedding' field to be the hybrid one
+            item['embedding'] = hybrid_vec
+            
+            # Clean up: remove image_embedding to save space and avoid confusion
+            if 'image_embedding' in item:
+                del item['image_embedding']
+            if 'embedding_text' in item: # Optional: Remove raw text to save space
+                 pass 
+
+    print(f"Fused {fused_count}/{len(items)} items.")
+    
+    print(f"Writing to {output_file}...")
+    with open(output_file, 'w', encoding='utf-8') as f:
+        json.dump(items, f, ensure_ascii=False, indent=2)
+    
+    print("Fusion Complete.")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Process data to JSON or Fuse Embeddings")
+    parser.add_argument("--fuse", action="store_true", help="Run in fusion mode to combine text and image embeddings")
+    args = parser.parse_args()
+
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    
+    if args.fuse:
+        # Fusion Mode
+        INPUT_PATH = os.path.join(BASE_DIR, "data", "6_final_app_data_with_images.json")
+        OUTPUT_PATH = os.path.join(BASE_DIR, "data", "products_hybrid.json")
+        
+        # Verify input exists, else try absolute path
+        if not os.path.exists(INPUT_PATH):
+             # Fallback absolute path as requested in user query context
+             INPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/6_final_app_data_with_images.json"
+             
+        fuse_embeddings(INPUT_PATH, OUTPUT_PATH)
+        
+    else:
+        # Standard Processing Mode
+        INPUT_PATH = os.path.join(BASE_DIR, "data", "3_data_with_descriptions.csv")
+        OUTPUT_PATH = os.path.join(BASE_DIR, "data", "4_processed_structure.json")
+        
+        if not os.path.exists(INPUT_PATH):
+            # Fallback for different execution contexts
+            print(f"Warning: {INPUT_PATH} not found. Checking absolute paths...")
+            INPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/3_data_with_descriptions.csv"
+            OUTPUT_PATH = "/Users/julius/Documents/Projekte/swipeFit/getData/data/4_processed_structure.json"
+            
+        process_data(INPUT_PATH, OUTPUT_PATH)

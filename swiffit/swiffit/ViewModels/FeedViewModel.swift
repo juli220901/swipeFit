@@ -21,6 +21,12 @@ class FeedViewModel: ObservableObject {
     
     // MARK: - Recommendation State
     @Published var userEmbedding: [Double] = []
+    @Published var excludedItemIds: Set<String> = []
+    @Published var seenItemIds: Set<String> = []
+    
+    // Current Card State
+    var currentCardStartTime: Date?
+    var currentCardDetailsExpanded: Bool = false
     
     // MARK: - Private Properties
     private var itemPool: [Product] = [] // Backlog
@@ -33,6 +39,8 @@ class FeedViewModel: ObservableObject {
     private let preferencesKey = "user_preferences_v2"
     private let favoritesKey = "saved_favorites_ids_v3"
     private let groupsKey = "saved_favorite_groups"
+    private let userProfileKey = "user_profile_vector_v1"
+    private let excludedItemsKey = "user_excluded_items_v1"
     
     // MARK: - User Preferences & Scoring
     struct UserPreferences: Codable {
@@ -62,6 +70,7 @@ class FeedViewModel: ObservableObject {
     init() {
         loadPreferences()
         loadGroups()
+        loadUserProfile()
         loadData()
     }
     
@@ -138,7 +147,7 @@ class FeedViewModel: ObservableObject {
         // Reset the pool and feed to reflect new filters
         // Static order: simply shuffle once or keep filtered order
         // Exclude favorites from the pool so they don't appear in the feed
-        self.itemPool = filtered.filter { !$0.isFavorite }.shuffled()
+        self.itemPool = filtered.filter { !$0.isFavorite }
         self.items = []
         self.stackID = UUID() // Force UI refresh
         self.refillFeed()
@@ -191,105 +200,109 @@ class FeedViewModel: ObservableObject {
         favoritesUpdateID = UUID() // Force UI update
     }
     
-    // MARK: - Feed Generation (Static / Random)
+    // MARK: - Feed Generation (Bucket Strategy)
     
-    /// Pulls the next item from the backlog to the visible queue (Simple FIFO/Random)
-    func appendNextItem() {
-        // Ensure we don't add favorites if they slipped in
+    /// Checks if feed needs refilling and generates a new bucket
+    private func refillFeed() {
+        // Prefetch Trigger: If we have fewer than 5 items left
+        guard items.count < 5 else { return }
         
-        // REFILL LOGIC: If pool is getting low or we want to re-rank
-        if itemPool.count < 10 {
-            // In a real app, we'd fetch more from server.
-            // Here we just recycle or rely on what we have.
-        }
-        
-        // Smart Selection:
-        // Instead of just taking the first, let's re-sort the pool based on current userEmbedding
-        // We do this occasionally, not every swipe to save perf, or just pick the best match from top 20
-        
-        if !userEmbedding.isEmpty && itemPool.count > 1 {
-            // Get top recommendations from the pool
-            let candidates = Array(itemPool.prefix(50)) // Look at next 50
-            let recommendations = RecommendationService.shared.recommendItems(
-                userProfile: userEmbedding,
-                items: candidates,
-                limit: 1, // Get the best one
-                randomness: 0.2 // 20% randomness for exploration
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            
+            // Avoid suggesting items currently in the queue
+            let currentQueueIds = Set(self.items.map { $0.id })
+            let effectivelySeenIds = self.seenItemIds.union(currentQueueIds)
+            
+            // Generate Bucket
+            let newBucket = RecommendationService.shared.generateBucket(
+                userProfile: self.userEmbedding,
+                allItems: self.itemPool, // Use filtered candidates
+                excludedIds: self.excludedItemIds,
+                seenIds: effectivelySeenIds,
+                bucketSize: 10
             )
             
-            if let bestMatch = recommendations.first {
-                // Move best match to items (and remove from pool)
-                if let index = itemPool.firstIndex(where: { $0.id == bestMatch.id }) {
-                    let item = itemPool.remove(at: index)
-                    if !item.isFavorite {
-                        items.append(item)
-                        return
+            DispatchQueue.main.async {
+                // Append unique items
+                for item in newBucket {
+                    if !currentQueueIds.contains(item.id) {
+                        self.items.append(item)
                     }
                 }
             }
         }
-        
-        // Fallback: Default FIFO
-        while !itemPool.isEmpty {
-            let itemToAdd = itemPool.removeFirst()
-            if !itemToAdd.isFavorite {
-                items.append(itemToAdd)
-                return
-            }
-        }
     }
     
-    private func refillFeed() {
-        // Fill up to visibleQueueSize initially
-        for _ in 0..<visibleQueueSize {
-            appendNextItem()
-        }
+    /// Called after swipe to maintain infinite scroll
+    func checkAndRefill() {
+        refillFeed()
     }
     
     // MARK: - Interaction Handling
     
     /// Unified handler for Swipe Interactions
     func handleSwipeInteraction(item: Product, direction: SwipeDirection, duration: TimeInterval) {
-        print("👉 SWIPE ACTION DETECTED: \(direction) on '\(item.title)'")
+        let actionStr = direction == .right ? "LIKE" : "DISLIKE"
+        print("👉 SWIPE ACTION: \(actionStr) on '\(item.title)' (Duration: \(String(format: "%.2f", duration))s)")
+        
+        // 1. Time Cap (Module 2)
+        let cappedDuration = min(duration, 15.0)
+        
+        // 2. Construct Interaction Event
+        let action: InteractionEvent.ActionType = (direction == .right) ? .like : .dislike
+        let event = InteractionEvent(
+            item: item,
+            action: action,
+            duration: cappedDuration,
+            detailsExpanded: currentCardDetailsExpanded
+        )
+        
+        // 3. Calculate Weight (Module 3)
+        let weight = RecommendationService.shared.calculateInteractionWeight(event: event)
+        debugLastAction = "\(actionStr) (w: \(weight))"
+        
+        // 4. Update User Profile (Module 4)
+        if !item.embedding.isEmpty {
+            let oldMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
+            
+            userEmbedding = RecommendationService.shared.updateUserProfile(
+                userVector: userEmbedding,
+                itemVector: item.embedding,
+                weight: weight
+            )
+            
+            let newMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
+            // print("🧠 ALGO: Profile Updated. Mag: \(String(format: "%.2f", oldMagnitude)) -> \(String(format: "%.2f", newMagnitude))")
+        }
+        
+        // 5. Update Lists & Persistence
+        seenItemIds.insert(item.id)
         
         if direction == .right {
-            debugLastAction = "LIKE: \(item.category) (AI Learning)"
-            
             // Mark favorite logic
             if let index = allItems.firstIndex(where: { $0.id == item.id }) {
                 allItems[index].isFavorite = true
                 saveFavorites()
             }
-            
-            // Update User Embedding (Learn Style)
-            if !item.embedding.isEmpty {
-                let oldMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
-                
-                userEmbedding = RecommendationService.shared.updateUserProfile(
-                    currentProfile: userEmbedding,
-                    likedItemVector: item.embedding
-                )
-                
-                let newMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
-                print("🧠 ALGO: User Profile updated!")
-                print("   - Dimensions: \(userEmbedding.count)")
-                print("   - Magnitude Change: \(String(format: "%.4f", oldMagnitude)) -> \(String(format: "%.4f", newMagnitude))")
-            } else {
-                print("⚠️ ALGO: Item '\(item.title)' has no embedding. Cannot update profile.")
-            }
-        
         } else {
-            debugLastAction = "DISLIKE: \(item.category)"
-            // Optional: Push userEmbedding away from item.embedding
+            // Dislike Logic (Module 5 Exclusion)
+            // If it's a strong negative signal, banish it.
+            if weight <= -0.5 {
+                excludedItemIds.insert(item.id)
+            }
         }
         
-        if duration > 3.0 {
-            debugLastAction += " + VIEW (>3s)"
-        }
+        // Reset Card State for next item
+        currentCardDetailsExpanded = false
+        currentCardStartTime = Date()
         
-        // Update Queue
+        // Save User Profile (Module 6 Persistence)
+        saveUserProfile()
+        
+        // Update Queue & Refill
         removeFromQueue(item: item)
-        appendNextItem()
+        checkAndRefill() // Trigger prefetching
     }
 
     // Legacy methods
@@ -429,6 +442,20 @@ class FeedViewModel: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: preferencesKey),
            let decoded = try? JSONDecoder().decode(UserPreferences.self, from: data) {
             preferences = decoded
+        }
+    }
+    
+    private func saveUserProfile() {
+        UserDefaults.standard.set(userEmbedding, forKey: userProfileKey)
+        UserDefaults.standard.set(Array(excludedItemIds), forKey: excludedItemsKey)
+    }
+    
+    private func loadUserProfile() {
+        if let savedVector = UserDefaults.standard.array(forKey: userProfileKey) as? [Double] {
+            userEmbedding = savedVector
+        }
+        if let savedExcluded = UserDefaults.standard.stringArray(forKey: excludedItemsKey) {
+            excludedItemIds = Set(savedExcluded)
         }
     }
 }
