@@ -19,6 +19,9 @@ class FeedViewModel: ObservableObject {
     
     @Published var groups: [FavoriteGroup] = []
     
+    // MARK: - Recommendation State
+    @Published var userEmbedding: [Double] = []
+    
     // MARK: - Private Properties
     private var itemPool: [Product] = [] // Backlog
     private(set) var allItems: [Product] = [] // Master list (publicly readable)
@@ -66,8 +69,8 @@ class FeedViewModel: ObservableObject {
         isLoading = true
         
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            // Load from LocalData and convert to Product
-            let rawItems = LocalData.items
+            // Load from DataService (JSON Bundle) instead of huge static struct
+            let rawItems = DataService.shared.loadProducts()
             let products = rawItems.map { Product(from: $0) }
             
             // Load favorites
@@ -193,6 +196,40 @@ class FeedViewModel: ObservableObject {
     /// Pulls the next item from the backlog to the visible queue (Simple FIFO/Random)
     func appendNextItem() {
         // Ensure we don't add favorites if they slipped in
+        
+        // REFILL LOGIC: If pool is getting low or we want to re-rank
+        if itemPool.count < 10 {
+            // In a real app, we'd fetch more from server.
+            // Here we just recycle or rely on what we have.
+        }
+        
+        // Smart Selection:
+        // Instead of just taking the first, let's re-sort the pool based on current userEmbedding
+        // We do this occasionally, not every swipe to save perf, or just pick the best match from top 20
+        
+        if !userEmbedding.isEmpty && itemPool.count > 1 {
+            // Get top recommendations from the pool
+            let candidates = Array(itemPool.prefix(50)) // Look at next 50
+            let recommendations = RecommendationService.shared.recommendItems(
+                userProfile: userEmbedding,
+                items: candidates,
+                limit: 1, // Get the best one
+                randomness: 0.2 // 20% randomness for exploration
+            )
+            
+            if let bestMatch = recommendations.first {
+                // Move best match to items (and remove from pool)
+                if let index = itemPool.firstIndex(where: { $0.id == bestMatch.id }) {
+                    let item = itemPool.remove(at: index)
+                    if !item.isFavorite {
+                        items.append(item)
+                        return
+                    }
+                }
+            }
+        }
+        
+        // Fallback: Default FIFO
         while !itemPool.isEmpty {
             let itemToAdd = itemPool.removeFirst()
             if !itemToAdd.isFavorite {
@@ -213,19 +250,37 @@ class FeedViewModel: ObservableObject {
     
     /// Unified handler for Swipe Interactions
     func handleSwipeInteraction(item: Product, direction: SwipeDirection, duration: TimeInterval) {
-        // No decay, no scoring updates. Just logic for favorites and queue management.
+        print("👉 SWIPE ACTION DETECTED: \(direction) on '\(item.title)'")
         
         if direction == .right {
-            debugLastAction = "LIKE: \(item.category) (Static)"
+            debugLastAction = "LIKE: \(item.category) (AI Learning)"
             
             // Mark favorite logic
-        if let index = allItems.firstIndex(where: { $0.id == item.id }) {
-            allItems[index].isFavorite = true
-            saveFavorites()
-        }
+            if let index = allItems.firstIndex(where: { $0.id == item.id }) {
+                allItems[index].isFavorite = true
+                saveFavorites()
+            }
+            
+            // Update User Embedding (Learn Style)
+            if !item.embedding.isEmpty {
+                let oldMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
+                
+                userEmbedding = RecommendationService.shared.updateUserProfile(
+                    currentProfile: userEmbedding,
+                    likedItemVector: item.embedding
+                )
+                
+                let newMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
+                print("🧠 ALGO: User Profile updated!")
+                print("   - Dimensions: \(userEmbedding.count)")
+                print("   - Magnitude Change: \(String(format: "%.4f", oldMagnitude)) -> \(String(format: "%.4f", newMagnitude))")
+            } else {
+                print("⚠️ ALGO: Item '\(item.title)' has no embedding. Cannot update profile.")
+            }
         
         } else {
-            debugLastAction = "DISLIKE: \(item.category) (Static)"
+            debugLastAction = "DISLIKE: \(item.category)"
+            // Optional: Push userEmbedding away from item.embedding
         }
         
         if duration > 3.0 {
@@ -299,7 +354,18 @@ class FeedViewModel: ObservableObject {
     
     func resetAlgorithm() {
         // Reset only clears debug state and reloads data
-        debugLastAction = "Reset (Static Mode)"
+        debugLastAction = "Reset (Cold Start)"
+        
+        // 1. Clear User Embedding
+        userEmbedding = []
+        
+        // 2. Clear Favorites from UserDefaults
+        UserDefaults.standard.removeObject(forKey: favoritesKey)
+        
+        // 3. Reset item favorite status in memory
+        for i in 0..<allItems.count {
+            allItems[i].isFavorite = false
+        }
         
         // Force UI update
         favoritesUpdateID = UUID()

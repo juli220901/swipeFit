@@ -186,10 +186,14 @@ def process_data(input_file, output_file):
                 
                 embedding_text = create_embedding_text(row, attributes, mat_list, fits)
                 
+                # Prefer description_new if available, otherwise fall back to description
+                final_desc = desc_new if desc_new else desc
+                
                 item = {
                     "id": f"item_{idx + 1}",
                     "title": title,
                     "price": price,
+                    "description": final_desc, 
                     "gender": row.get('gender', 'Unisex') or 'Unisex',
                     "categories": {
                         "main": main_cat,

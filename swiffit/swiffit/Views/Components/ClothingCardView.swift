@@ -93,12 +93,25 @@ struct ClothingCardView: View {
 
 struct ClothingCardView_Previews: PreviewProvider {
     static var previews: some View {
-        // Mock Data needs to be updated or mapped if used here
-        // Since MockData.items returns [ClothingItem], we need to convert
-        let mockItem = Product(from: MockData.items[0])
+        // Load real data from products.json for the preview
+        let items = DataService.shared.loadProducts()
+        
+        // Use the first item from your data, or a fallback if the file is empty/missing
+        let item = items.first.map { Product(from: $0) } ?? Product(
+            id: "preview_fallback",
+            title: "Fallback Item",
+            brand: "Brand",
+            price: 99.99,
+            category: "Category",
+            color: "Color",
+            material: "Material",
+            description: "Could not load products.json in Preview.",
+            imageLink: "",
+            gender: "Unisex"
+        )
         
         ClothingCardView(
-            item: mockItem,
+            item: item,
             toggleFavoriteAction: {}
         )
     }
