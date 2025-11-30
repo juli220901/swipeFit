@@ -531,11 +531,13 @@ class FeedViewModel: ObservableObject {
         let newGroup = FavoriteGroup(name: name)
         groups.append(newGroup)
         saveGroups()
+        syncRemoteGroups() // Sync creation
     }
     
     func deleteGroup(id: UUID) {
         groups.removeAll { $0.id == id }
         saveGroups()
+        syncRemoteGroups() // Sync deletion
     }
     
     func addItemToGroup(groupID: UUID, itemID: String) {
@@ -543,6 +545,7 @@ class FeedViewModel: ObservableObject {
             if !groups[index].itemIDs.contains(itemID) {
                 groups[index].itemIDs.append(itemID)
                 saveGroups()
+                syncRemoteGroups() // Sync update
             }
         }
     }
@@ -551,6 +554,7 @@ class FeedViewModel: ObservableObject {
         if let index = groups.firstIndex(where: { $0.id == groupID }) {
             groups[index].itemIDs.removeAll { $0 == itemID }
             saveGroups()
+            syncRemoteGroups() // Sync update
         }
     }
     
@@ -582,6 +586,7 @@ class FeedViewModel: ObservableObject {
                 self.seenItemIds = Set(user.seenItemIds)
                 self.excludedItemIds = Set(user.excludedItemIds)
                 self.selectedGenders = Set(user.gender) // Sync gender
+                self.groups = user.groups // Sync groups
                 
                 // Sync Favorites
                 let remoteFavs = Set(user.favorites)
@@ -599,6 +604,7 @@ class FeedViewModel: ObservableObject {
                 self.saveUserProfile()
                 self.savePreferences()
                 self.saveFavorites()
+                self.saveGroups()
                 
                 print("☁️ Cloud Sync: Loaded user data for \(user.email)")
                 self.objectWillChange.send()
@@ -617,6 +623,13 @@ class FeedViewModel: ObservableObject {
         }
     }
     
+    private func syncRemoteGroups() {
+        guard let userId = AuthManager.shared.currentUser?.uid else { return }
+        Task {
+            await UserManager.shared.updateGroups(userId: userId, groups: self.groups)
+        }
+    }
+    
     private func syncRemoteData(userId: String?) {
         guard let userId = userId else { return }
         
@@ -629,6 +642,7 @@ class FeedViewModel: ObservableObject {
             await UserManager.shared.updatePreferences(userId: userId, preferences: self.preferences)
             await UserManager.shared.updateFavorites(userId: userId, favorites: self.allItems.filter { $0.isFavorite }.map { $0.id })
             await UserManager.shared.updateGender(userId: userId, gender: Array(self.selectedGenders))
+            await UserManager.shared.updateGroups(userId: userId, groups: self.groups)
             
             // For Sets, we can just send the full array if the list isn't massive, 
             // OR use arrayUnion if we only added. Since we might have removed (undo), sending full list is safer for now.
@@ -647,7 +661,8 @@ class FeedViewModel: ObservableObject {
                 excludedItemIds: Array(self.excludedItemIds),
                 seenItemIds: Array(self.seenItemIds),
                 favorites: self.allItems.filter { $0.isFavorite }.map { $0.id },
-                gender: Array(self.selectedGenders)
+                gender: Array(self.selectedGenders),
+                groups: self.groups
             )
             
             try? await UserManager.shared.saveUser(user: user, userId: userId)

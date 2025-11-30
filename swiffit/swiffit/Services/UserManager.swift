@@ -106,4 +106,18 @@ class UserManager {
             print("Error updating gender: \(error)")
         }
     }
+    
+    // Update Groups
+    func updateGroups(userId: String, groups: [FavoriteGroup]) async {
+        do {
+            // Encode array of structs to array of dictionaries for Firestore
+            let data = try groups.map { try Firestore.Encoder().encode($0) }
+            try await db.collection(collectionName).document(userId).updateData([
+                "groups": data,
+                "lastUpdated": FieldValue.serverTimestamp()
+            ])
+        } catch {
+            print("Error updating groups: \(error)")
+        }
+    }
 }

@@ -281,8 +281,11 @@ struct ScrollableCardView: View {
                     }
                     
                     Button(action: {
-                        if let url = URL(string: item.link) {
+                        if let url = URL(string: item.link), !item.link.isEmpty {
                             UIApplication.shared.open(url)
+                        } else if let imageURL = item.imageLink {
+                            // Fallback to image link if product link is missing (unlikely with new data)
+                            UIApplication.shared.open(imageURL)
                         }
                     }) {
                         Text("Buy Now")
