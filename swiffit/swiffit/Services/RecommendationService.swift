@@ -154,6 +154,7 @@ extension RecommendationService {
     func generateBucket(
         userProfile: [Double],
         allItems: [Product],
+        preferences: UserPreferences,
         excludedIds: Set<String>,
         seenIds: Set<String>,
         bucketSize: Int = 10
@@ -164,8 +165,9 @@ extension RecommendationService {
         
         // Safety/Reset Logic: If running low on candidates, allow rediscovery (ignore seenIds)
         // Keep excludedIds active though.
+        // Also ensure favorites are NOT rediscovered even in reset mode (unless user explicitly unlikes)
         if candidates.count < bucketSize * 2 {
-             candidates = allItems.filter { !excludedIds.contains($0.id) }
+             candidates = allItems.filter { !excludedIds.contains($0.id) && !$0.isFavorite }
         }
         
         guard !userProfile.isEmpty else {
@@ -175,8 +177,13 @@ extension RecommendationService {
         
         // 2. Score candidates
         let scoredItems = candidates.map { item -> (Product, Double) in
-            let sim = calculateSimilarity(v1: userProfile, v2: item.embedding)
-            return (item, sim)
+            // Base score: Cosine Similarity
+            var score = calculateSimilarity(v1: userProfile, v2: item.embedding)
+            
+            // Soft Boosts from Attribute Preferences
+            score += calculateAttributeBoost(item: item, preferences: preferences)
+            
+            return (item, score)
         }
         
         // 3. Sort by Similarity DESC
@@ -212,6 +219,38 @@ extension RecommendationService {
         
         // 5. Final Shuffle
         return bucket.shuffled()
+    }
+    
+    // Helper: Calculate Soft Boost
+    private func calculateAttributeBoost(item: Product, preferences: UserPreferences) -> Double {
+        var boost = 0.0
+        let boostFactor = 0.15 // The max weight a single matching attribute contributes
+        
+        // Material Boost
+        // Product.material is a string, preferences.materialWeights keys are likely simplified tags
+        // We iterate through known materials in weights
+        for (material, weight) in preferences.materialWeights {
+            if weight > 0 && item.material.localizedCaseInsensitiveContains(material) {
+                boost += weight * boostFactor
+            }
+        }
+        
+        // Occasion Boost
+        // Similar logic for occasion derived from description/tags
+        // Since product doesn't store 'occasion' directly as a simple string, we parse it or check description
+        // For simplicity, we check if the occasion key exists in description
+        for (occasion, weight) in preferences.occasionWeights {
+            if weight > 0 && item.description.localizedCaseInsensitiveContains(occasion) {
+                boost += weight * boostFactor
+            }
+        }
+        
+        // Brand Boost (Smaller factor)
+        if let brandWeight = preferences.brandWeights[item.brand], brandWeight > 0 {
+            boost += brandWeight * 0.05
+        }
+        
+        return boost
     }
 }
 

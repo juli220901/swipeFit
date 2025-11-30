@@ -43,17 +43,6 @@ class FeedViewModel: ObservableObject {
     private let excludedItemsKey = "user_excluded_items_v1"
     
     // MARK: - User Preferences & Scoring
-    struct UserPreferences: Codable {
-        var categoryWeights: [String: Double] = [:]
-        var brandWeights: [String: Double] = [:]
-        var colorWeights: [String: Double] = [:]
-        var genderWeights: [String: Double] = [:]
-        var materialWeights: [String: Double] = [:]
-        var occasionWeights: [String: Double] = [:]
-        
-        // Track recent dislikes to prevent clumping and enforce banishment
-        var recentDislikes: [String: Int] = [:] // Key: Category, Value: Streak count
-    }
     
     @Published var preferences = UserPreferences() // Made public for Debug View
     @Published var debugLastAction: String = "Ready" // For Debug View
@@ -212,12 +201,18 @@ class FeedViewModel: ObservableObject {
             
             // Avoid suggesting items currently in the queue
             let currentQueueIds = Set(self.items.map { $0.id })
-            let effectivelySeenIds = self.seenItemIds.union(currentQueueIds)
+            
+            // Also include items that are already favorited in the seen list to prevent them from reappearing
+            // This is a robust check in case they weren't added to seenItemIds correctly before
+            let favoriteIds = Set(self.favoriteItems.map { $0.id })
+            
+            let effectivelySeenIds = self.seenItemIds.union(currentQueueIds).union(favoriteIds)
             
             // Generate Bucket
             let newBucket = RecommendationService.shared.generateBucket(
                 userProfile: self.userEmbedding,
                 allItems: self.itemPool, // Use filtered candidates
+                preferences: self.preferences,
                 excludedIds: self.excludedItemIds,
                 seenIds: effectivelySeenIds,
                 bucketSize: 10
@@ -239,7 +234,95 @@ class FeedViewModel: ObservableObject {
         refillFeed()
     }
     
+    // MARK: - Attribute Learning
+    
+    private func updateAttributePreferences(item: Product, weight: Double) {
+        // Only learn from significant interactions (positive or negative)
+        guard abs(weight) > 0.1 else { return }
+        
+        let learningRate = 0.1
+        let decay = 0.99
+        
+        // Helper to update a weight dictionary
+        func updateWeights(_ weights: inout [String: Double], key: String) {
+            let oldWeight = weights[key] ?? 0.0
+            // Decay existing weight
+            let decayed = oldWeight * decay
+            // Add new signal
+            let change = weight * learningRate
+            weights[key] = decayed + change
+        }
+        
+        // 1. Material
+        // Parse materials from the item string (comma separated or single)
+        let materials = item.material.components(separatedBy: CharacterSet(charactersIn: ",/")).map { $0.trimmingCharacters(in: .whitespaces) }
+        for mat in materials where !mat.isEmpty {
+            updateWeights(&preferences.materialWeights, key: mat)
+        }
+        
+        // 2. Occasion (Inferred from Description)
+        // We use the helper struct to parse occasions
+        for occasion in item.occasionTags {
+            updateWeights(&preferences.occasionWeights, key: occasion.rawValue)
+        }
+        
+        // 3. Brand
+        if !item.brand.isEmpty {
+            updateWeights(&preferences.brandWeights, key: item.brand)
+        }
+        
+        // 4. Category
+        if !item.category.isEmpty {
+            updateWeights(&preferences.categoryWeights, key: item.category)
+        }
+        
+        savePreferences()
+    }
+    
     // MARK: - Interaction Handling
+    
+    /// Handle Undo Action
+    func handleUndoInteraction(item: Product) {
+        print("↩️ UNDO ACTION on '\(item.title)'")
+        
+        // 1. Construct Undo Event
+        let event = InteractionEvent(
+            item: item,
+            action: .undo,
+            duration: 0,
+            detailsExpanded: false
+        )
+        
+        // 2. Calculate Weight (Should be negative strong)
+        let weight = RecommendationService.shared.calculateInteractionWeight(event: event)
+        debugLastAction = "UNDO (w: \(weight))"
+        
+        // 3. Update User Profile (Reverse the previous learning)
+        if !item.embedding.isEmpty {
+            userEmbedding = RecommendationService.shared.updateUserProfile(
+                userVector: userEmbedding,
+                itemVector: item.embedding,
+                weight: weight
+            )
+        }
+        
+        // 4. Remove from seen history so it can be learned again correctly
+        seenItemIds.remove(item.id)
+        
+        // 5. If it was liked/favorited, remove it
+        if let index = allItems.firstIndex(where: { $0.id == item.id }) {
+            if allItems[index].isFavorite {
+                allItems[index].isFavorite = false
+                saveFavorites()
+            }
+        }
+        
+        // 6. If it was excluded (disliked strongly), remove from exclusion
+        excludedItemIds.remove(item.id)
+        
+        saveUserProfile()
+        favoritesUpdateID = UUID() // Refresh UI if needed
+    }
     
     /// Unified handler for Swipe Interactions
     func handleSwipeInteraction(item: Product, direction: SwipeDirection, duration: TimeInterval) {
@@ -264,7 +347,7 @@ class FeedViewModel: ObservableObject {
         
         // 4. Update User Profile (Module 4)
         if !item.embedding.isEmpty {
-            let oldMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
+            // let oldMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
             
             userEmbedding = RecommendationService.shared.updateUserProfile(
                 userVector: userEmbedding,
@@ -272,9 +355,12 @@ class FeedViewModel: ObservableObject {
                 weight: weight
             )
             
-            let newMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
+            // let newMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
             // print("🧠 ALGO: Profile Updated. Mag: \(String(format: "%.2f", oldMagnitude)) -> \(String(format: "%.2f", newMagnitude))")
         }
+        
+        // 4b. Update Attribute Preferences (Soft Boosts)
+        updateAttributePreferences(item: item, weight: weight)
         
         // 5. Update Lists & Persistence
         seenItemIds.insert(item.id)
@@ -375,7 +461,18 @@ class FeedViewModel: ObservableObject {
         // 2. Clear Favorites from UserDefaults
         UserDefaults.standard.removeObject(forKey: favoritesKey)
         
-        // 3. Reset item favorite status in memory
+        // 3. Clear Preferences
+        preferences = UserPreferences()
+        UserDefaults.standard.removeObject(forKey: preferencesKey)
+        
+        // 4. Clear Excluded Items (Allowing them to return)
+        excludedItemIds.removeAll()
+        UserDefaults.standard.removeObject(forKey: excludedItemsKey)
+        
+        // 5. Clear Seen Items History
+        seenItemIds.removeAll()
+        
+        // 6. Reset item favorite status in memory
         for i in 0..<allItems.count {
             allItems[i].isFavorite = false
         }

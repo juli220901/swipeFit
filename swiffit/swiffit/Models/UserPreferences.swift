@@ -1,0 +1,14 @@
+import Foundation
+
+struct UserPreferences: Codable {
+    var categoryWeights: [String: Double] = [:]
+    var brandWeights: [String: Double] = [:]
+    var colorWeights: [String: Double] = [:]
+    var genderWeights: [String: Double] = [:]
+    var materialWeights: [String: Double] = [:]
+    var occasionWeights: [String: Double] = [:]
+    
+    // Track recent dislikes to prevent clumping and enforce banishment
+    var recentDislikes: [String: Int] = [:] // Key: Category, Value: Streak count
+}
+

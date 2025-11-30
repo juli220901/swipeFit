@@ -221,6 +221,10 @@ struct VerticalFeedView: View {
     
     private func undoSwipe() {
         guard let lastItem = history.popLast() else { return }
+        
+        // Notify ViewModel to reverse the learning
+        viewModel.handleUndoInteraction(item: lastItem)
+        
         withAnimation {
             // We need to add it back to VM items at index 0
             viewModel.items.insert(lastItem, at: 0)
