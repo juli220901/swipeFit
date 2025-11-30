@@ -3,7 +3,7 @@ import AuthenticationServices
 
 struct LoginView: View {
     @StateObject private var authManager = AuthManager.shared
-    @Environment(\.dismiss) var dismiss
+    // Removed dismiss logic as this is now the root view
     
     @State private var email = ""
     @State private var password = ""
@@ -64,48 +64,17 @@ struct LoginView: View {
                 .padding(.vertical)
             
             // Apple Sign In
+            // Note: Apple Auth logic is currently disabled in AuthManager until configured in Firebase
             SignInWithAppleButton(
                 onRequest: { request in
-                    let controller = authManager.startSignInWithAppleFlow()
-                    // The request is actually handled inside startSignInWithAppleFlow, 
-                    // but we need to set the delegate. 
-                    // However, SignInWithAppleButton wrapper handles request creation slightly differently.
-                    // We'll bridge them or use the controller directly.
-                    // Since AuthManager encapsulates the nonce logic, we need to pass control or replicate it.
-                    // Let's use a custom button calling the manager logic which is already set up for Controller Delegate.
-                    // Wait, standard SwiftUI SignInWithAppleButton expects us to configure the request here.
-                    
-                    // Re-implementing request config to work with the button view:
-                    let appleIDProvider = ASAuthorizationAppleIDProvider()
-                    request.requestedScopes = [.fullName, .email]
-                    request.nonce = authManager.sha256(authManager.randomNonceString()) // Warning: We need to store this nonce in AuthManager to verify later!
-                    
-                    // Since AuthManager's `startSignInWithAppleFlow` is designed for UIKit style controller,
-                    // let's stick to using a custom button that triggers the controller if possible, OR adapt the AuthManager to expose the nonce.
-                    
-                    // Better approach for SwiftUI: Update AuthManager to support SwiftUI flow or just use the UIKit controller via a representable if needed.
-                    // But `SignInWithAppleButton` is standard.
-                    // Let's rely on AuthManager exposing a helper to set up the request.
+                    // Just a placeholder as we use custom controller logic
                 },
                 onCompletion: { result in
-                    // This block is called when the Apple ID auth completes.
-                    // We need to handle the credential and sign in to Firebase.
-                    switch result {
-                    case .success(let authorization):
-                        // We need the nonce we generated earlier. 
-                        // If we can't easily share state, let's move the nonce logic here or update AuthManager.
-                        // For simplicity, let's assume we are using a simplified flow or need to refactor AuthManager slightly.
-                        // Let's use the AuthManager as the single source of truth for the nonce.
-                        break
-                    case .failure(let error):
-                        print("Apple Sign In Failed: \(error.localizedDescription)")
-                    }
+                    // Placeholder
                 }
             )
             .frame(height: 50)
             .padding(.horizontal)
-            // Overlaying a button to use AuthManager's Controller flow which is robust (handles window presentation etc)
-            // Actually, the easiest way with existing AuthManager code is to use a standard Button that calls a method presenting the ASAuthorizationController.
             .overlay(
                 Button(action: {
                     startAppleSignIn()
@@ -117,11 +86,8 @@ struct LoginView: View {
             Spacer()
         }
         .padding()
-        .onChange(of: authManager.isAuthenticated) { isAuthenticated in
-            if isAuthenticated {
-                dismiss()
-            }
-        }
+        // Removed .onChange(of: authManager.isAuthenticated) logic 
+        // swiffitApp will handle the view switch automatically
     }
     
     // Bridge to AuthManager's UIKit-based flow
@@ -161,4 +127,3 @@ extension UIWindow: ASAuthorizationControllerPresentationContextProviding {
         return self
     }
 }
-

@@ -6,7 +6,7 @@ struct SettingsView: View {
     @ObservedObject var viewModel: FeedViewModel
     @StateObject private var authManager = AuthManager.shared
     @State private var showResetAlert = false
-    @State private var showLoginView = false
+    // Removed showLoginView state
     
     var body: some View {
         NavigationView {
@@ -28,11 +28,9 @@ struct SettingsView: View {
                             }
                         }
                     } else {
-                        Button(action: {
-                            showLoginView = true
-                        }) {
-                            Label("Log In / Sign Up", systemImage: "person.circle")
-                        }
+                        // Should rarely happen due to App logic, but failsafe
+                        Text("Not Logged In")
+                            .foregroundColor(.red)
                     }
                 }
                 
@@ -107,9 +105,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Einstellungen")
-            .sheet(isPresented: $showLoginView) {
-                LoginView()
-            }
+            // Removed sheet modifier for LoginView
         }
     }
 }

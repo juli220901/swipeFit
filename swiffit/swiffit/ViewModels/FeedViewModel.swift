@@ -79,9 +79,8 @@ class FeedViewModel: ObservableObject {
                         await self?.fetchRemoteUserData(userId: user.uid)
                     }
                 } else {
-                    // Logged Out: Keep local data or Reset?
-                    // Typically we might want to clear sensitive data or revert to local anonymous state.
-                    // For now, we'll leave the current state but maybe we should ensure consistency.
+                    // Logged Out: Reset to clean slate
+                    self?.resetAlgorithm()
                 }
             }
             .store(in: &cancellables)
