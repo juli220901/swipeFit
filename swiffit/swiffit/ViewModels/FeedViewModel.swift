@@ -1,5 +1,7 @@
 import SwiftUI
 import Combine
+import FirebaseFirestore
+import FirebaseAuth
 
 class FeedViewModel: ObservableObject {
     // MARK: - Published Properties
@@ -57,10 +59,32 @@ class FeedViewModel: ObservableObject {
     
     // MARK: - Initialization
     init() {
+        // Sync Logic
+        setupAuthListeners()
+        
         loadPreferences()
         loadGroups()
         loadUserProfile()
         loadData()
+    }
+    
+    private func setupAuthListeners() {
+        // Listen to Auth changes to reload data for specific user
+        AuthManager.shared.$currentUser
+            .receive(on: RunLoop.main)
+            .sink { [weak self] user in
+                if let user = user {
+                    // Logged In: Fetch Remote Data
+                    Task {
+                        await self?.fetchRemoteUserData(userId: user.uid)
+                    }
+                } else {
+                    // Logged Out: Keep local data or Reset?
+                    // Typically we might want to clear sensitive data or revert to local anonymous state.
+                    // For now, we'll leave the current state but maybe we should ensure consistency.
+                }
+            }
+            .store(in: &cancellables)
     }
     
     func loadData() {
@@ -81,7 +105,7 @@ class FeedViewModel: ObservableObject {
                 }
             }
             
-        DispatchQueue.main.async {
+            DispatchQueue.main.async {
                 // Shuffle once for static random order, but no adaptive sorting later
                 self?.allItems = processedProducts.shuffled()
                 self?.applyFilters() // This initializes itemPool and fills feed
@@ -389,6 +413,9 @@ class FeedViewModel: ObservableObject {
         // Update Queue & Refill
         removeFromQueue(item: item)
         checkAndRefill() // Trigger prefetching
+        
+        // REMOTE SYNC
+        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
     }
 
     // Legacy methods
@@ -421,6 +448,9 @@ class FeedViewModel: ObservableObject {
         saveFavorites()
         favoritesUpdateID = UUID()
         objectWillChange.send()
+        
+        // REMOTE SYNC
+        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
     }
     
     private func saveFavorites() {
@@ -483,6 +513,10 @@ class FeedViewModel: ObservableObject {
         
         clearFilters()
         loadData()
+        
+        // We probably DON'T want to wipe the remote DB on reset unless explicitly requested
+        // Or we treat reset as local session reset only?
+        // For now, let's keep it local.
     }
     
     // MARK: - Group Logic
@@ -527,7 +561,90 @@ class FeedViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Persistence
+    // MARK: - Persistence & Cloud Sync
+    
+    private func fetchRemoteUserData(userId: String) async {
+        do {
+            let user = try await UserManager.shared.fetchUser(userId: userId)
+            
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                
+                // Merge or Overwrite? Overwrite local with cloud source of truth.
+                self.userEmbedding = user.userVector
+                self.preferences = user.preferences
+                self.seenItemIds = Set(user.seenItemIds)
+                self.excludedItemIds = Set(user.excludedItemIds)
+                
+                // Sync Favorites
+                let remoteFavs = Set(user.favorites)
+                
+                // Update local model
+                for i in 0..<self.allItems.count {
+                    if remoteFavs.contains(self.allItems[i].id) {
+                        self.allItems[i].isFavorite = true
+                    } else {
+                        self.allItems[i].isFavorite = false
+                    }
+                }
+                
+                // Save locally to persistence to be safe
+                self.saveUserProfile()
+                self.savePreferences()
+                self.saveFavorites()
+                
+                print("☁️ Cloud Sync: Loaded user data for \(user.email)")
+                self.objectWillChange.send()
+            }
+        } catch {
+            print("☁️ Cloud Sync Error or New User: \(error.localizedDescription)")
+            // If new user, we might want to create the record now or wait for first save.
+            if (error as NSError).code == 404 {
+                // New User: Create Initial Record
+                if let email = AuthManager.shared.currentUser?.email {
+                    let newUser = DBUser(email: email)
+                    try? await UserManager.shared.saveUser(user: newUser, userId: userId)
+                    print("☁️ Cloud Sync: Created new user record")
+                }
+            }
+        }
+    }
+    
+    private func syncRemoteData(userId: String?) {
+        guard let userId = userId else { return }
+        
+        Task {
+            // Update all relevant fields
+            // In a production app, we would optimize to update only changed fields.
+            // UserManager already has granular methods.
+            
+            await UserManager.shared.updateUserVector(userId: userId, vector: self.userEmbedding)
+            await UserManager.shared.updatePreferences(userId: userId, preferences: self.preferences)
+            await UserManager.shared.updateFavorites(userId: userId, favorites: self.allItems.filter { $0.isFavorite }.map { $0.id })
+            
+            // For Sets, we can just send the full array if the list isn't massive, 
+            // OR use arrayUnion if we only added. Since we might have removed (undo), sending full list is safer for now.
+            // But UserManager addToExcluded uses arrayUnion. 
+            // Let's create a full sync method in UserManager or just use set/update with full arrays for consistency.
+            // For MVP, full update of lists is acceptable if lists < 1000 items.
+            
+            // To be robust with the "Undo" logic, we should probably set the array rather than union.
+            // The UserManager methods I wrote (addTo...) use Union. 
+            // Let's rely on saveUser which sets/merges the whole object for now to ensure consistency.
+            
+            let user = DBUser(
+                email: AuthManager.shared.currentUser?.email ?? "",
+                preferences: self.preferences,
+                userVector: self.userEmbedding,
+                excludedItemIds: Array(self.excludedItemIds),
+                seenItemIds: Array(self.seenItemIds),
+                favorites: self.allItems.filter { $0.isFavorite }.map { $0.id }
+            )
+            
+            try? await UserManager.shared.saveUser(user: user, userId: userId)
+            // print("☁️ Cloud Sync: Saved state")
+        }
+    }
     
     private func savePreferences() {
         if let encoded = try? JSONEncoder().encode(preferences) {

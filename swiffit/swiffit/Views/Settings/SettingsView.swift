@@ -1,13 +1,41 @@
 import SwiftUI
 import Charts
+import FirebaseAuth
 
 struct SettingsView: View {
     @ObservedObject var viewModel: FeedViewModel
+    @StateObject private var authManager = AuthManager.shared
     @State private var showResetAlert = false
+    @State private var showLoginView = false
     
     var body: some View {
         NavigationView {
             List {
+                Section(header: Text("Account")) {
+                    if authManager.isAuthenticated {
+                        if let user = authManager.currentUser {
+                            HStack {
+                                Text("Logged in as:")
+                                Spacer()
+                                Text(user.email ?? "Apple User")
+                                    .foregroundColor(.gray)
+                            }
+                            
+                            Button(role: .destructive, action: {
+                                try? authManager.signOut()
+                            }) {
+                                Text("Sign Out")
+                            }
+                        }
+                    } else {
+                        Button(action: {
+                            showLoginView = true
+                        }) {
+                            Label("Log In / Sign Up", systemImage: "person.circle")
+                        }
+                    }
+                }
+                
                 Section(header: Text("Algorithmus Steuerung")) {
                     Button(role: .destructive, action: {
                         showResetAlert = true
@@ -39,7 +67,7 @@ struct SettingsView: View {
                             Label("Modus:", systemImage: "gearshape.2")
                                 .font(.caption)
                             Spacer()
-                            Text("Statisch (Zufall)")
+                            Text("Hybrid (Embedding + Rules)")
                                 .font(.caption.bold())
                         }
                         
@@ -52,6 +80,18 @@ struct SettingsView: View {
                             Text(viewModel.debugLastAction)
                                 .font(.caption.bold())
                                 .lineLimit(1)
+                        }
+                        
+                        if !viewModel.userEmbedding.isEmpty {
+                            Divider()
+                            HStack {
+                                Label("Profil Vektor:", systemImage: "chart.bar.fill")
+                                    .font(.caption)
+                                Spacer()
+                                Text("Aktiv (\(viewModel.userEmbedding.count) dims)")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.green)
+                            }
                         }
                     }
                     .padding(.vertical, 4)
@@ -67,10 +107,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Einstellungen")
+            .sheet(isPresented: $showLoginView) {
+                LoginView()
+            }
         }
     }
 }
-
-// Extracted and enhanced version of AlgoDebugView specifically for the settings page
-// REMOVED: AlgorithmDetailView and related structs (StatCard) as algorithm is now static.
-

@@ -10,6 +10,7 @@
 		C6075C892EDCA3E100F13A3D /* FirebaseDatabase in Frameworks */ = {isa = PBXBuildFile; productRef = C6075C882EDCA3E100F13A3D /* FirebaseDatabase */; };
 		C6075C8B2EDCA3E600F13A3D /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = C6075C8A2EDCA3E600F13A3D /* FirebaseAuth */; };
 		C6075C8D2EDCA3F100F13A3D /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = C6075C8C2EDCA3F100F13A3D /* FirebaseAnalytics */; };
+		C6075C972EDCAA6300F13A3D /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = C6075C962EDCAA6300F13A3D /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +60,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C6075C892EDCA3E100F13A3D /* FirebaseDatabase in Frameworks */,
+				C6075C972EDCAA6300F13A3D /* FirebaseFirestore in Frameworks */,
 				C6075C8B2EDCA3E600F13A3D /* FirebaseAuth in Frameworks */,
 				C6075C8D2EDCA3F100F13A3D /* FirebaseAnalytics in Frameworks */,
 			);
@@ -132,6 +134,7 @@
 				C6075C882EDCA3E100F13A3D /* FirebaseDatabase */,
 				C6075C8A2EDCA3E600F13A3D /* FirebaseAuth */,
 				C6075C8C2EDCA3F100F13A3D /* FirebaseAnalytics */,
+				C6075C962EDCAA6300F13A3D /* FirebaseFirestore */,
 			);
 			productName = swiffit;
 			productReference = C6E202982ED3CB3600C151CE /* swiffit.app */;
@@ -622,6 +625,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C6075C862EDCA2D200F13A3D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalytics;
+		};
+		C6075C962EDCAA6300F13A3D /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C6075C862EDCA2D200F13A3D /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
