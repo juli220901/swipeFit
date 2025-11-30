@@ -12,7 +12,11 @@ class FeedViewModel: ObservableObject {
     
     @Published var selectedCategories: Set<String> = [] { didSet { applyFilters() } }
     @Published var selectedColors: Set<String> = [] { didSet { applyFilters() } }
-    @Published var selectedGenders: Set<String> = [] { didSet { applyFilters() } }
+    @Published var selectedGenders: Set<String> = [] { didSet { 
+        applyFilters() 
+        // Sync gender change remotely
+        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
+    } }
     
     // Independent filters for Favorites View
     @Published var favSelectedCategories: Set<String> = []
@@ -153,7 +157,10 @@ class FeedViewModel: ObservableObject {
         }
         
         if !selectedGenders.isEmpty {
-            filtered = filtered.filter { selectedGenders.contains($0.gender) }
+            // Always include Unisex items + selected genders
+            filtered = filtered.filter { 
+                selectedGenders.contains($0.gender) || $0.gender.localizedCaseInsensitiveContains("Unisex")
+            }
         }
         
         // Reset the pool and feed to reflect new filters
@@ -574,6 +581,7 @@ class FeedViewModel: ObservableObject {
                 self.preferences = user.preferences
                 self.seenItemIds = Set(user.seenItemIds)
                 self.excludedItemIds = Set(user.excludedItemIds)
+                self.selectedGenders = Set(user.gender) // Sync gender
                 
                 // Sync Favorites
                 let remoteFavs = Set(user.favorites)
@@ -620,6 +628,7 @@ class FeedViewModel: ObservableObject {
             await UserManager.shared.updateUserVector(userId: userId, vector: self.userEmbedding)
             await UserManager.shared.updatePreferences(userId: userId, preferences: self.preferences)
             await UserManager.shared.updateFavorites(userId: userId, favorites: self.allItems.filter { $0.isFavorite }.map { $0.id })
+            await UserManager.shared.updateGender(userId: userId, gender: Array(self.selectedGenders))
             
             // For Sets, we can just send the full array if the list isn't massive, 
             // OR use arrayUnion if we only added. Since we might have removed (undo), sending full list is safer for now.
@@ -637,7 +646,8 @@ class FeedViewModel: ObservableObject {
                 userVector: self.userEmbedding,
                 excludedItemIds: Array(self.excludedItemIds),
                 seenItemIds: Array(self.seenItemIds),
-                favorites: self.allItems.filter { $0.isFavorite }.map { $0.id }
+                favorites: self.allItems.filter { $0.isFavorite }.map { $0.id },
+                gender: Array(self.selectedGenders)
             )
             
             try? await UserManager.shared.saveUser(user: user, userId: userId)

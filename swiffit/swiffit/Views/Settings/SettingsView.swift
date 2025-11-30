@@ -34,6 +34,50 @@ struct SettingsView: View {
                     }
                 }
                 
+                Section(header: Text("Präferenzen")) {
+                    // Gender Selection (Multi-select)
+                    Menu {
+                        Button(action: {
+                            viewModel.selectedGenders.removeAll()
+                        }) {
+                            HStack {
+                                Text("Alle")
+                                if viewModel.selectedGenders.isEmpty {
+                                    Spacer()
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                        
+                        ForEach(viewModel.availableGenders, id: \.self) { gender in
+                            Button(action: {
+                                viewModel.toggleGender(gender)
+                            }) {
+                                HStack {
+                                    Text(gender)
+                                    if viewModel.selectedGenders.contains(gender) {
+                                        Spacer()
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text("Bevorzugtes Geschlecht")
+                            Spacer()
+                            if viewModel.selectedGenders.isEmpty {
+                                Text("Alle")
+                                    .foregroundColor(.gray)
+                            } else {
+                                Text(viewModel.selectedGenders.joined(separator: ", "))
+                                    .foregroundColor(.gray)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                }
+                
                 Section(header: Text("Algorithmus Steuerung")) {
                     Button(role: .destructive, action: {
                         showResetAlert = true

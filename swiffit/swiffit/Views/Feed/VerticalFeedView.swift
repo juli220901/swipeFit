@@ -88,44 +88,7 @@ struct VerticalFeedView: View {
                         .foregroundColor(.primary)
                     }
                     
-                    Menu {
-                        Button(action: {
-                            viewModel.selectedGenders.removeAll()
-                        }) {
-                            HStack {
-                                Text("All")
-                                if viewModel.selectedGenders.isEmpty {
-                                    Spacer()
-                                    Image(systemName: "checkmark")
-                                        .foregroundColor(.black)
-                                }
-                            }
-                        }
-                        
-                        ForEach(viewModel.availableGenders, id: \.self) { gender in
-                            Button(action: {
-                                viewModel.toggleGender(gender)
-                            }) {
-                                HStack {
-                                    Text(gender)
-                                    if viewModel.selectedGenders.contains(gender) {
-                                        Spacer()
-                                        Image(systemName: "checkmark")
-                                            .foregroundColor(.black)
-                                    }
-                                }
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Text("Geschlecht")
-                            Image(systemName: "chevron.down")
-                        }
-                        .padding(8)
-                        .background(Color.gray.opacity(0.1))
-                        .cornerRadius(8)
-                        .foregroundColor(.primary)
-                    }
+                    // Gender Menu Removed (Moved to Settings)
                     
                     // Remove "Clear All" button to prevent layout issues
                     /*

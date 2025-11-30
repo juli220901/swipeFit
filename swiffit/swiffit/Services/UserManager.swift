@@ -94,5 +94,16 @@ class UserManager {
             print("Error updating preferences: \(error)")
         }
     }
+    
+    // Update Gender
+    func updateGender(userId: String, gender: [String]) async {
+        do {
+            try await db.collection(collectionName).document(userId).updateData([
+                "gender": gender,
+                "lastUpdated": FieldValue.serverTimestamp()
+            ])
+        } catch {
+            print("Error updating gender: \(error)")
+        }
+    }
 }
-

@@ -8,6 +8,7 @@ struct DBUser: Codable {
     let excludedItemIds: [String]
     let seenItemIds: [String]
     let favorites: [String]
+    let gender: [String] // Added gender field
     @ServerTimestamp var lastUpdated: Date?
     
     // Helper init for creating new user
@@ -16,14 +17,15 @@ struct DBUser: Codable {
          userVector: [Double] = [],
          excludedItemIds: [String] = [],
          seenItemIds: [String] = [],
-         favorites: [String] = []) {
+         favorites: [String] = [],
+         gender: [String] = []) { // Added default
         self.email = email
         self.preferences = preferences
         self.userVector = userVector
         self.excludedItemIds = excludedItemIds
         self.seenItemIds = seenItemIds
         self.favorites = favorites
+        self.gender = gender
         self.lastUpdated = nil // ServerTimestamp will fill this
     }
 }
-
