@@ -1,0 +1,10 @@
+# Exclude large data directories with many JSON files
+getDataKaggle/data/raw/fashion-dataset/
+getDataKaggle/fashion-dataset/
+
+# Exclude large processed data JSON files
+#getData/data/*.json
+
+# Exclude app data JSON files if they're large
+swiffit/swiffit/products.json
+
