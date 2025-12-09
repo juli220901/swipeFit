@@ -13,22 +13,12 @@ struct Product: Identifiable, Codable, Equatable {
     let imageLink: URL?
     let gender: String
     var isFavorite: Bool = false
+    let embedding: [Double]
+    let link: String // Changed to stored property
     
     // Compatibility helpers for UI
     var image: String {
         imageLink?.absoluteString ?? ""
-    }
-    
-    var link: String {
-        // For now assuming we don't have a link field in Product distinct from image, 
-        // but the CSV likely has one? 
-        // Checking the user query: "image_link (URL)". It didn't specify a product link.
-        // Checking LocalData, it had 'link'. 
-        // Let's check the file content again for Product.
-        // The original csv had 'link' or similar? The user prompt said: "image_link (URL)". 
-        // It didn't explicitly ask for a product page link, but ClothingItem had 'link'.
-        // Let's add 'link' to Product if it's missing or just use empty string.
-        "" 
     }
     
     var formattedPrice: String {
@@ -57,8 +47,10 @@ struct Product: Identifiable, Codable, Equatable {
         material: String,
         description: String,
         imageLink: String,
+        link: String = "", // Added link param
         gender: String,
-        isFavorite: Bool = false
+        isFavorite: Bool = false,
+        embedding: [Double] = []
     ) {
         self.id = id
         self.title = title
@@ -70,8 +62,10 @@ struct Product: Identifiable, Codable, Equatable {
         self.material = material
         self.description = description
         self.imageLink = URL(string: imageLink)
+        self.link = link
         self.gender = gender
         self.isFavorite = isFavorite
+        self.embedding = embedding
     }
     
     // Convenience init from ClothingItem
@@ -86,8 +80,10 @@ struct Product: Identifiable, Codable, Equatable {
         self.material = item.material
         self.description = item.description
         self.imageLink = URL(string: item.image)
+        self.link = item.link // Map link
         self.gender = item.gender
         self.isFavorite = item.isFavorite
+        self.embedding = item.embedding
     }
     
     // MARK: - Material Parsing

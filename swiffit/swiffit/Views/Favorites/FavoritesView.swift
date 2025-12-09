@@ -127,40 +127,7 @@ struct FavoritesView: View {
                         .foregroundColor(.primary)
                     }
                     
-                    Menu {
-                        Button(action: {
-                            viewModel.favSelectedGenders.removeAll()
-                            viewModel.favoritesUpdateID = UUID()
-                        }) {
-                            HStack {
-                                Text("All")
-                                if viewModel.favSelectedGenders.isEmpty {
-                                    Spacer()
-                                    Image(systemName: "checkmark").foregroundColor(.black)
-                                }
-                            }
-                        }
-                        ForEach(viewModel.favAvailableGenders, id: \.self) { gender in
-                            Button(action: { viewModel.toggleFavGender(gender) }) {
-                                HStack {
-                                    Text(gender)
-                                    if viewModel.favSelectedGenders.contains(gender) {
-                                        Spacer()
-                                        Image(systemName: "checkmark").foregroundColor(.black)
-                                    }
-                                }
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Text("Geschlecht")
-                            Image(systemName: "chevron.down")
-                        }
-                        .padding(8)
-                        .background(Color.gray.opacity(0.1))
-                        .cornerRadius(8)
-                        .foregroundColor(.primary)
-                    }
+                    // Gender Menu Removed (Moved to Settings)
                     
                     // Remove "Clear All" button to prevent layout issues
                     /*
@@ -318,7 +285,9 @@ struct FavoritesView: View {
         
         // 4. Apply Gender Filter
         if !viewModel.favSelectedGenders.isEmpty {
-            itemsToDisplay = itemsToDisplay.filter { viewModel.favSelectedGenders.contains($0.gender) }
+            itemsToDisplay = itemsToDisplay.filter { 
+                viewModel.favSelectedGenders.contains($0.gender) || $0.gender.localizedCaseInsensitiveContains("Unisex")
+            }
         }
         
         return itemsToDisplay

@@ -6,8 +6,8 @@ import sys
 import os
 
 # Konfiguration
-INPUT_FILE = '../data/daten_bereinigt.csv'
-OUTPUT_FILE = '../data/uniqlo_final_with_new_desc.csv'
+INPUT_FILE = '../data/2_cleaned_data.csv'
+OUTPUT_FILE = '../data/3_data_with_descriptions.csv'
 OLLAMA_API_URL = "http://localhost:11434/api/generate"
 MODEL_NAME = "llama3.1" # Oder ein anderes Modell wie 'mistral', 'gemma', etc.
 
@@ -106,7 +106,7 @@ def main():
     df['description_new'] = new_descriptions
     
     # Speichern
-    output_path = os.path.join(os.path.dirname(input_path), 'uniqlo_final_with_new_desc.csv')
+    output_path = os.path.join(os.path.dirname(input_path), '3_data_with_descriptions.csv')
     try:
         df.to_csv(output_path, index=False)
         print(f"Fertig! Datei gespeichert unter: {output_path}")

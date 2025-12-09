@@ -111,11 +111,11 @@ struct ProductDetailView: View {
                     
                     Button(action: {
                         // Link handling
-                        if let url = item.imageLink {
-                            // Wait, imageLink is for the image. Do we have a product link?
-                            // Product struct has 'link' computed prop which is empty string for now.
-                            // Let's just try to open image link if no product link.
+                        if let url = URL(string: item.link), !item.link.isEmpty {
                             UIApplication.shared.open(url)
+                        } else if let imageURL = item.imageLink {
+                            // Fallback to image link
+                            UIApplication.shared.open(imageURL)
                         }
                     }) {
                         Text("Buy Now")

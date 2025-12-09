@@ -1,0 +1,3 @@
+# Exclude fashion-dataset directories
+getDataKaggle/data/raw/fashion-dataset/
+getDataKaggle/fashion-dataset/

@@ -135,8 +135,10 @@ struct ClothingDetailView: View {
                     Spacer(minLength: 50)
                     
                     Button(action: {
-                        if let url = item.imageLink {
+                        if let url = URL(string: item.link), !item.link.isEmpty {
                             UIApplication.shared.open(url)
+                        } else if let imageURL = item.imageLink {
+                            UIApplication.shared.open(imageURL)
                         }
                     }) {
                         Text("Buy Now")

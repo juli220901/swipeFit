@@ -70,6 +70,19 @@ struct AlgoDebugView: View {
                     .foregroundColor(.secondary)
                     
                     HStack {
+                        Label("User Embedding:", systemImage: "brain.head.profile")
+                        if viewModel.userEmbedding.isEmpty {
+                            Text("Empty (Cold Start)")
+                                .foregroundColor(.orange)
+                        } else {
+                            Text("Active (\(viewModel.userEmbedding.count) dims)")
+                                .foregroundColor(.green)
+                        }
+                    }
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    
+                    HStack {
                         Label("Decay Factor:", systemImage: "chart.line.downtrend.xyaxis")
                         Text("0.98 per Interaction")
                     }
