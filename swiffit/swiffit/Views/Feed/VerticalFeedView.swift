@@ -105,6 +105,25 @@ struct VerticalFeedView: View {
                 .padding(.horizontal)
                 .padding(.top, 8)
                 .padding(.bottom, 4)
+                .overlay(
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            viewModel.clearFilters()
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.clockwise")
+                                Text("Zurücksetzen")
+                            }
+                            .padding(8)
+                            .background(Color.gray.opacity(0.1))
+                            .cornerRadius(8)
+                        }
+                        .foregroundColor(.primary)
+                    }
+                    .padding(.horizontal),
+                    alignment: .trailing
+                )
 
                 // Use GeometryReader to pass the available space for the card area
                 GeometryReader { cardSpace in
