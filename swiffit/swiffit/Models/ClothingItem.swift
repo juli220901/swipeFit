@@ -16,7 +16,7 @@ struct ClothingItem: Identifiable, Codable, Equatable {
     let embedding: [Double] // Added for recommendation engine
     
     enum CodingKeys: String, CodingKey {
-        case id, title, price, description, gender, materials, image_link, link, embedding
+        case id, title, price, description, gender, materials, image_link, link, embedding, brand
         case categories, attributes
     }
     
@@ -75,7 +75,7 @@ struct ClothingItem: Identifiable, Codable, Equatable {
         image = try container.decodeIfPresent(String.self, forKey: .image_link) ?? ""
         link = try container.decodeIfPresent(String.self, forKey: .link) ?? ""
         gender = try container.decodeIfPresent(String.self, forKey: .gender) ?? ""
-        brand = "Uniqlo"
+        brand = try container.decodeIfPresent(String.self, forKey: .brand) ?? "Uniqlo"
         embedding = try container.decodeIfPresent([Double].self, forKey: .embedding) ?? []
         
         isFavorite = false

@@ -1,3 +1,7 @@
 # Exclude fashion-dataset directories
 getDataKaggle/data/raw/fashion-dataset/
 getDataKaggle/fashion-dataset/
+getDataKaggle/data/kaggle_with_text_embeddings.json 
+getDataKaggle/data/kaggle_with_all_embeddings.json
+getDataKaggle/products.json
+swiffit/swiffit/products.json

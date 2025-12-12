@@ -4,16 +4,24 @@ from PIL import Image
 import requests
 import json
 import os
+import argparse
 from tqdm import tqdm
 from io import BytesIO
 
-def generate_image_embeddings():
+def generate_image_embeddings(input_file=None, output_file=None):
     # Configuration
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    # Input file: the one that already has text embeddings (Step 5 output)
-    DATA_PATH = os.path.join(BASE_DIR, "data", "5_final_app_data.json")
-    # Output file
-    OUTPUT_PATH = os.path.join(BASE_DIR, "data", "6_final_app_data_with_images.json")
+    
+    # Use provided paths or defaults
+    if input_file is None:
+        DATA_PATH = os.path.join(BASE_DIR, "data", "5_final_app_data.json")
+    else:
+        DATA_PATH = input_file if os.path.isabs(input_file) else os.path.join(BASE_DIR, input_file)
+    
+    if output_file is None:
+        OUTPUT_PATH = os.path.join(BASE_DIR, "data", "6_final_app_data_with_images.json")
+    else:
+        OUTPUT_PATH = output_file if os.path.isabs(output_file) else os.path.join(BASE_DIR, output_file)
     
     MODEL_ID = "openai/clip-vit-base-patch32"
     
@@ -110,5 +118,12 @@ def generate_image_embeddings():
     print("Done!")
 
 if __name__ == "__main__":
-    generate_image_embeddings()
+    parser = argparse.ArgumentParser(description="Generate CLIP image embeddings")
+    parser.add_argument("--input_file", type=str, default=None,
+                       help="Input JSON file path (default: data/5_final_app_data.json)")
+    parser.add_argument("--output_file", type=str, default=None,
+                       help="Output JSON file path (default: data/6_final_app_data_with_images.json)")
+    
+    args = parser.parse_args()
+    generate_image_embeddings(args.input_file, args.output_file)
 

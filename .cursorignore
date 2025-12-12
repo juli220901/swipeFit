@@ -8,3 +8,8 @@ getDataKaggle/fashion-dataset/
 # Exclude app data JSON files if they're large
 swiffit/swiffit/products.json
 
+getDataKaggle/data/raw/fashion-dataset/
+getDataKaggle/fashion-dataset/
+getDataKaggle/data/kaggle_with_text_embeddings.json 
+getDataKaggle/data/kaggle_with_all_embeddings.json
+getDataKaggle/products.json
