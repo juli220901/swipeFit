@@ -24,6 +24,7 @@ PROCESSED_FILE = os.path.join(DATA_DIR, "kaggle_processed_structure.json")
 CLEANED_FILE = os.path.join(DATA_DIR, "kaggle_cleaned_data.json")
 TEXT_EMB_FILE = os.path.join(DATA_DIR, "kaggle_cleaned_with_text_embeddings.json")
 ALL_EMB_FILE = os.path.join(DATA_DIR, "kaggle_cleaned_with_all_embeddings.json")
+FUSED_EMB_FILE = os.path.join(DATA_DIR, "kaggle_fused_embeddings.json")
 
 # Pipeline steps
 STEPS = {
@@ -56,9 +57,16 @@ STEPS = {
         "description": "Generates CLIP image embeddings (optional)"
     },
     5: {
-        "name": "Create Final products.json",
+        "name": "Fuse Text and Image Embeddings",
         "script": None,
         "input": ALL_EMB_FILE,
+        "output": FUSED_EMB_FILE,
+        "description": "Combines text and image embeddings into hybrid embeddings"
+    },
+    6: {
+        "name": "Create Final products.json",
+        "script": None,
+        "input": FUSED_EMB_FILE,
         "output": os.path.join(SCRIPT_DIR, "products.json"),
         "description": "Copies final file to products.json"
     }
@@ -205,19 +213,71 @@ def step_3_image_embeddings():
     print(f"✅ Created: {output_file}")
     return True
 
-def step_4_final_output():
-    """Step 5: Create final products.json."""
+def step_4_fuse_embeddings():
+    """Step 5: Fuse text and image embeddings."""
     print("\n" + "="*60)
-    print("STEP 5: Create Final products.json")
+    print("STEP 5: Fuse Text and Image Embeddings")
     print("="*60)
     
-    input_file = STEPS[4]["output"]  # Use output from step 4
+    input_file = STEPS[5]["input"]  # Use output from step 4 (ALL_EMB_FILE)
     output_file = STEPS[5]["output"]
     
-    # If step 4 output doesn't exist, try step 3 output
+    # If step 4 output doesn't exist (image embeddings skipped), use step 3 output (text only)
     if not os.path.exists(input_file):
         input_file = STEPS[3]["output"]
-        print(f"⚠️  Step 4 output not found, using Step 3 output: {input_file}")
+        print(f"⚠️  Step 4 output not found, using Step 3 output (text embeddings only): {input_file}")
+        print("⚠️  Note: Fusion will only use text embeddings (no image embeddings to fuse)")
+    
+    if not os.path.exists(input_file):
+        print(f"❌ Error: Input file not found: {input_file}")
+        return False
+    
+    # Import the fusion function
+    try:
+        # Add getData/scripts to path to import the module
+        sys.path.insert(0, GETDATA_SCRIPTS_DIR)
+        from process_data_to_json import fuse_embeddings
+    except ImportError as e:
+        print(f"❌ Error importing fuse_embeddings: {e}")
+        print("Make sure getData/scripts/process_data_to_json.py exists and has fuse_embeddings function")
+        return False
+    
+    # Ensure data directory exists
+    os.makedirs(DATA_DIR, exist_ok=True)
+    
+    # Run fusion
+    try:
+        fuse_embeddings(input_file, output_file)
+        
+        # Verify output file exists
+        if not os.path.exists(output_file):
+            print(f"❌ Error: Output file not created: {output_file}")
+            return False
+        
+        print(f"✅ Created fused embeddings: {output_file}")
+        return True
+    except Exception as e:
+        print(f"❌ Error during fusion: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+def step_5_final_output():
+    """Step 6: Create final products.json."""
+    print("\n" + "="*60)
+    print("STEP 6: Create Final products.json")
+    print("="*60)
+    
+    input_file = STEPS[6]["input"]  # Use output from step 5 (FUSED_EMB_FILE)
+    output_file = STEPS[6]["output"]
+    
+    # Fallback chain: fused -> all_emb -> text_emb
+    if not os.path.exists(input_file):
+        input_file = STEPS[4]["output"]  # Try step 4 output
+        print(f"⚠️  Step 5 output not found, trying Step 4 output: {input_file}")
+        if not os.path.exists(input_file):
+            input_file = STEPS[3]["output"]  # Try step 3 output
+            print(f"⚠️  Step 4 output not found, using Step 3 output: {input_file}")
     
     if not os.path.exists(input_file):
         print(f"❌ Error: Input file not found: {input_file}")
@@ -235,9 +295,9 @@ def step_4_final_output():
 def main():
     parser = argparse.ArgumentParser(description="Run Kaggle Dataset Pipeline")
     parser.add_argument("--start-at", type=int, default=1, 
-                       help="Step number to start at (1-5). Default: 1")
+                       help="Step number to start at (1-6). Default: 1")
     parser.add_argument("--skip-image-embeddings", action="store_true",
-                       help="Skip image embedding generation (Step 4)")
+                       help="Skip image embedding generation (Step 4). Fusion will use text embeddings only.")
     parser.add_argument("--max-files", type=int, default=None,
                        help="Limit number of JSON files to process in Step 1 (useful for testing)")
     parser.add_argument("--random", action="store_true",
@@ -247,8 +307,8 @@ def main():
     
     start_step = args.start_at
     
-    if start_step < 1 or start_step > 5:
-        print("❌ Invalid start step. Please choose between 1 and 5.")
+    if start_step < 1 or start_step > 6:
+        print("❌ Invalid start step. Please choose between 1 and 6.")
         return
     
     print("🚀 Starting Kaggle Dataset Pipeline...")
@@ -269,7 +329,9 @@ def main():
     if start_step <= 4 and not args.skip_image_embeddings:
         steps_to_run.append((4, step_3_image_embeddings))
     if start_step <= 5:
-        steps_to_run.append((5, step_4_final_output))
+        steps_to_run.append((5, step_4_fuse_embeddings))
+    if start_step <= 6:
+        steps_to_run.append((6, step_5_final_output))
     
     for step_num, step_func in steps_to_run:
         if not step_func():
@@ -280,7 +342,7 @@ def main():
     print("\n" + "="*60)
     print("🎉 Pipeline completed successfully!")
     print("="*60)
-    print(f"📄 Final output: {STEPS[5]['output']}")
+    print(f"📄 Final output: {STEPS[6]['output']}")
 
 if __name__ == "__main__":
     main()

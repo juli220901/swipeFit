@@ -3,5 +3,10 @@ getDataKaggle/data/raw/fashion-dataset/
 getDataKaggle/fashion-dataset/
 getDataKaggle/data/kaggle_with_text_embeddings.json 
 getDataKaggle/data/kaggle_with_all_embeddings.json
+getDataKaggle/data/kaggle_cleaned_data.json
+getDataKaggle/data/kaggle_cleaned_with_all_embeddings.json
+getDataKaggle/data/kaggle_cleaned_with_text_embeddings.json
+getDataKaggle/data/kaggle_fused_embeddings.json
+getDataKaggle/data/kaggle_processed_structure.json
 getDataKaggle/products.json
 swiffit/swiffit/products.json

@@ -127,3 +127,4 @@ Image(systemName: "heart.fill")
 - Lösung: Stelle sicher, dass Bilder in `AppIcon.appiconset/` sind (nicht in `Assets/AppIcon.appiconset/`)
 - Lösung: Prüfe `ASSETCATALOG_COMPILER_APPICON_NAME` in Build Settings
 
+

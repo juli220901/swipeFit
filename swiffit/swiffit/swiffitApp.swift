@@ -23,13 +23,16 @@ struct swiffitApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if authManager.isAuthenticated {
-                ContentView()
-                    .transition(.opacity)
-            } else {
-                LoginView()
-                    .transition(.opacity)
+            Group {
+                if authManager.isAuthenticated {
+                    ContentView()
+                        .transition(.opacity)
+                } else {
+                    LoginView()
+                        .transition(.opacity)
+                }
             }
+            .preferredColorScheme(.light)
         }
     }
 }

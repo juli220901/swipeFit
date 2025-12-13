@@ -77,3 +77,5 @@ Die generierte JSON hat folgende Struktur:
 - Lösung: Stelle sicher, dass die Pipeline bis Schritt 2 (Text Embeddings) ausgeführt wurde
 - Lösung: Prüfe, ob das `embedding` Feld in der JSON vorhanden ist
 
+
+
