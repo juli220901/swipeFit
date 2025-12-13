@@ -242,20 +242,84 @@ def fuse_embeddings(input_file, output_file):
         return
 
     fused_count = 0
+    fusion_stats = {
+        'text_style_image': 0,
+        'text_style': 0,
+        'text_image': 0,
+        'style_image': 0,
+        'text_only': 0,
+        'style_only': 0,
+        'image_only': 0
+    }
     
     for item in items:
         # Get vectors
         text_vec = item.get('embedding')
+        style_vec = item.get('embedding_style')
         img_vec = item.get('image_embedding')
         
         hybrid_vec = None
         
-        if text_vec and img_vec:
+        # Fusion strategy: prioritize combinations with style embedding
+        if text_vec and style_vec and img_vec:
+            # All three: text (0.4) + style (0.3) + image (0.3)
+            if HAS_NUMPY:
+                v_text = np.array(text_vec)
+                v_style = np.array(style_vec)
+                v_img = np.array(img_vec)
+                
+                v_hybrid = (0.4 * v_text) + (0.3 * v_style) + (0.3 * v_img)
+                
+                # L2 Normalize
+                norm = np.linalg.norm(v_hybrid)
+                if norm > 0:
+                    v_hybrid = v_hybrid / norm
+                
+                hybrid_vec = v_hybrid.tolist()
+            else:
+                # Manual Fusion
+                combined = [(0.4 * t) + (0.3 * s) + (0.3 * i) for t, s, i in zip(text_vec, style_vec, img_vec)]
+                norm = math.sqrt(sum(x*x for x in combined))
+                if norm > 0:
+                    hybrid_vec = [x/norm for x in combined]
+                else:
+                    hybrid_vec = combined
+            
+            fusion_stats['text_style_image'] += 1
+            fused_count += 1
+            
+        elif text_vec and style_vec:
+            # Text + Style: text (0.6) + style (0.4)
+            if HAS_NUMPY:
+                v_text = np.array(text_vec)
+                v_style = np.array(style_vec)
+                
+                v_hybrid = (0.6 * v_text) + (0.4 * v_style)
+                
+                # L2 Normalize
+                norm = np.linalg.norm(v_hybrid)
+                if norm > 0:
+                    v_hybrid = v_hybrid / norm
+                
+                hybrid_vec = v_hybrid.tolist()
+            else:
+                # Manual Fusion
+                combined = [(0.6 * t) + (0.4 * s) for t, s in zip(text_vec, style_vec)]
+                norm = math.sqrt(sum(x*x for x in combined))
+                if norm > 0:
+                    hybrid_vec = [x/norm for x in combined]
+                else:
+                    hybrid_vec = combined
+            
+            fusion_stats['text_style'] += 1
+            fused_count += 1
+            
+        elif text_vec and img_vec:
+            # Text + Image: text (0.5) + image (0.5) [original behavior]
             if HAS_NUMPY:
                 v_text = np.array(text_vec)
                 v_img = np.array(img_vec)
                 
-                # Weighted Average (0.5 each)
                 v_hybrid = (0.5 * v_text) + (0.5 * v_img)
                 
                 # L2 Normalize
@@ -273,28 +337,67 @@ def fuse_embeddings(input_file, output_file):
                 else:
                     hybrid_vec = combined
             
+            fusion_stats['text_image'] += 1
+            fused_count += 1
+            
+        elif style_vec and img_vec:
+            # Style + Image: style (0.5) + image (0.5)
+            if HAS_NUMPY:
+                v_style = np.array(style_vec)
+                v_img = np.array(img_vec)
+                
+                v_hybrid = (0.5 * v_style) + (0.5 * v_img)
+                
+                # L2 Normalize
+                norm = np.linalg.norm(v_hybrid)
+                if norm > 0:
+                    v_hybrid = v_hybrid / norm
+                
+                hybrid_vec = v_hybrid.tolist()
+            else:
+                # Manual Fusion
+                combined = [(0.5 * s) + (0.5 * i) for s, i in zip(style_vec, img_vec)]
+                norm = math.sqrt(sum(x*x for x in combined))
+                if norm > 0:
+                    hybrid_vec = [x/norm for x in combined]
+                else:
+                    hybrid_vec = combined
+            
+            fusion_stats['style_image'] += 1
             fused_count += 1
             
         elif text_vec:
             # Fallback: Just use text
             hybrid_vec = text_vec
+            fusion_stats['text_only'] += 1
+        elif style_vec:
+            # Fallback: Just use style
+            hybrid_vec = style_vec
+            fusion_stats['style_only'] += 1
         elif img_vec:
             # Fallback: Just use image
             hybrid_vec = img_vec
+            fusion_stats['image_only'] += 1
             
         if hybrid_vec:
             # Update 'embedding' field to be the hybrid one
             item['embedding'] = hybrid_vec
             
-            # Clean up: remove image_embedding to save space and avoid confusion
+            # Clean up: remove intermediate embeddings to save space and avoid confusion
             if 'image_embedding' in item:
                 del item['image_embedding']
+            if 'embedding_style' in item:
+                del item['embedding_style']
             if 'embedding_text' in item: # Optional: Remove raw text to save space
                  pass 
 
     print(f"Fused {fused_count}/{len(items)} items.")
+    print("\nFusion Statistics:")
+    for key, count in fusion_stats.items():
+        if count > 0:
+            print(f"  {key}: {count}")
     
-    print(f"Writing to {output_file}...")
+    print(f"\nWriting to {output_file}...")
     with open(output_file, 'w', encoding='utf-8') as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
     

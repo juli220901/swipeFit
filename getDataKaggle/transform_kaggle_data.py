@@ -269,6 +269,55 @@ def create_embedding_text(item_data):
     
     return " ".join(deduped_words)
 
+def create_embedding_text_style(item_data):
+    """Creates style-only embedding text without category information (Gender/Title).
+    
+    This embedding focuses on aesthetic/style aspects without category bias.
+    Structure: Color + Style Tags + Fit Tags + Materials
+    """
+    parts = []
+    
+    # Color
+    color = item_data.get('attributes', {}).get('color', '')
+    if color:
+        # Handle both string and list formats
+        if isinstance(color, list):
+            parts.extend([str(c) for c in color if c])
+        else:
+            parts.append(str(color))
+    
+    # Style tags
+    styles = item_data.get('attributes', {}).get('style', [])
+    if styles:
+        parts.extend([str(s) for s in styles if s])
+    
+    # Fit tags
+    fits = item_data.get('attributes', {}).get('fit', [])
+    if fits:
+        parts.extend([str(f) for f in fits if f])
+    
+    # Materials
+    materials = item_data.get('materials', {}).get('list', [])
+    if materials:
+        parts.extend([str(m) for m in materials if m])
+    
+    # Add "Fashion aesthetic" as a general style descriptor
+    if parts:  # Only add if we have other parts
+        parts.append("Fashion aesthetic")
+    
+    # Deduplicate words
+    text = " ".join([str(p) for p in parts if p])
+    words = text.split()
+    seen = set()
+    deduped_words = []
+    for w in words:
+        w_lower = w.lower()
+        if w_lower not in seen:
+            seen.add(w_lower)
+            deduped_words.append(w)
+    
+    return " ".join(deduped_words)
+
 def convert_http_to_https(url):
     """Konvertiert HTTP-URLs zu HTTPS."""
     if not url:
@@ -542,6 +591,9 @@ def transform_kaggle_item(data_dict, inr_to_eur_rate, check_urls=True):
         
         # Create embedding text
         item["embedding_text"] = create_embedding_text(item)
+        
+        # Create style-only embedding text (without category/Gender/Title)
+        item["embedding_text_style"] = create_embedding_text_style(item)
         
         return item
         

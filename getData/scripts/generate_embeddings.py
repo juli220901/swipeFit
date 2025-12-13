@@ -71,32 +71,48 @@ def generate_embeddings(input_file=None, output_file=None):
     
     for item in tqdm(items):
         try:
-            # We use the optimized embedding_text
+            # Generate standard embedding from embedding_text
             text_input = item.get('embedding_text', '')
             
             if not text_input:
                 # Fallback to title if empty
                 text_input = item.get('title', '')
             
-            if not text_input:
-                print(f"Skipping item {item.get('id')} due to missing text.")
-                results.append(item) # Keep item without embedding? or skip? Better to keep.
-                continue
-
-            # Prepare inputs
-            # Truncation is important as CLIP has a max context length (77 tokens usually)
-            inputs = processor(text=[text_input], return_tensors="pt", padding=True, truncation=True).to(device)
+            if text_input:
+                # Prepare inputs
+                # Truncation is important as CLIP has a max context length (77 tokens usually)
+                inputs = processor(text=[text_input], return_tensors="pt", padding=True, truncation=True).to(device)
+                
+                # Generate embedding
+                with torch.no_grad():
+                    text_features = model.get_text_features(**inputs)
+                
+                # Normalize
+                text_features = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
+                embedding = text_features.cpu().numpy().tolist()[0]
+                
+                # Add embedding to item
+                item['embedding'] = embedding
+            else:
+                print(f"Warning: Item {item.get('id')} has no embedding_text or title for standard embedding.")
             
-            # Generate embedding
-            with torch.no_grad():
-                text_features = model.get_text_features(**inputs)
+            # Generate style-only embedding from embedding_text_style (if available)
+            style_text_input = item.get('embedding_text_style', '')
             
-            # Normalize
-            text_features = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
-            embedding = text_features.cpu().numpy().tolist()[0]
-            
-            # Add embedding to item
-            item['embedding'] = embedding
+            if style_text_input:
+                # Prepare inputs for style embedding
+                style_inputs = processor(text=[style_text_input], return_tensors="pt", padding=True, truncation=True).to(device)
+                
+                # Generate style embedding
+                with torch.no_grad():
+                    style_text_features = model.get_text_features(**style_inputs)
+                
+                # Normalize
+                style_text_features = style_text_features / style_text_features.norm(p=2, dim=-1, keepdim=True)
+                style_embedding = style_text_features.cpu().numpy().tolist()[0]
+                
+                # Add style embedding to item
+                item['embedding_style'] = style_embedding
             
             results.append(item)
             

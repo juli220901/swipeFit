@@ -90,3 +90,216 @@ Das Output-Format entspricht dem bestehenden App-Format:
 Zusätzliche Felder:
 - `brand`, `year`, `rating`, `pattern`, `neck_type`, `sleeve_length`, `age_group`, `additional_images`
 
+## Datenaufbereitung (Data Preparation)
+
+Die Pipeline durchläuft 6 Schritte, um die rohen Kaggle-Daten in das finale App-Format zu transformieren:
+
+### Schritt 1: Transformation (`transform_kaggle_data.py`)
+
+**Input:** Rohe Kaggle JSON-Dateien aus `data/raw/fashion-dataset/styles/`
+
+**Prozess:**
+- Konvertiert Kaggle-Datenstruktur in App-Format
+- Extrahiert und strukturiert Produktinformationen (Titel, Preis, Kategorien, Attribute)
+- Konvertiert Preise von INR zu EUR (Standard: 0.011)
+- Erstellt `embedding_text` Feld (siehe unten)
+- Prüft Bild-URLs auf Verfügbarkeit (optional, standardmäßig aktiviert)
+- Konvertiert HTTP-URLs zu HTTPS
+
+**Output:** `data/kaggle_processed_structure.json`
+
+### Schritt 2: Datenbereinigung (`sortDataKaggle.ipynb`)
+
+**Input:** `data/kaggle_processed_structure.json`
+
+**Prozess:**
+- **Farbnormalisierung:** Standardisiert Farbwerte über ein Mapping (z.B. "navy blue" → "Blue", "off white" → "White")
+- **Kategoriefilterung:** Entfernt unerwünschte Kategorien:
+  - Main Categories: "Free gifts", "Suspenders", "Churidar", "Salwar", "Patiala"
+  - Sub Categories: Beauty-Produkte, Bags, Home Furnishing, etc.
+- **Datenvalidierung:** Entfernt Produkte mit fehlenden kritischen Feldern
+
+**Output:** `data/kaggle_cleaned_data.json`
+
+**Hinweis:** In diesem Schritt werden noch keine Embeddings generiert - nur die Datenstruktur wird bereinigt.
+
+### Schritt 3: Text-Embeddings generieren (`getData/scripts/generate_embeddings.py`)
+
+**Input:** `data/kaggle_cleaned_data.json`
+
+**Prozess:**
+- Verwendet **CLIP Model** (OpenAI CLIP via HuggingFace Transformers)
+- Generiert **zwei verschiedene Text-Embeddings**:
+  1. **Standard Embedding** (`embedding`): Aus `embedding_text` Feld (enthält Gender, Title, Color, Style, Materials, Fit)
+  2. **Style-Only Embedding** (`embedding_style`): Aus `embedding_text_style` Feld (nur Color, Style, Fit, Materials - ohne Gender/Title/Kategorie)
+- Jeder Text wird in einen normalisierten Vektor der Dimension 512 (CLIP Standard) umgewandelt
+- Embeddings werden L2-normalisiert (Einheitsvektor)
+- Bei fehlendem `embedding_text` wird der `title` als Fallback verwendet
+- Das Style-Only Embedding reduziert Kategorie-Bias (z.B. "T-Shirt", "Jersey") und fokussiert auf ästhetische/Stil-Aspekte
+
+**Output:** `data/kaggle_cleaned_with_text_embeddings.json` (enthält `embedding` und `embedding_style` Felder)
+
+### Schritt 4: Image-Embeddings generieren (`getData/scripts/generate_image_embeddings.py`, optional)
+
+**Input:** `data/kaggle_cleaned_with_text_embeddings.json`
+
+**Prozess:**
+- Lädt Produktbilder von `image_link` URLs
+- Verwendet **CLIP Model** zur Generierung von Bild-Embeddings
+- Jedes Bild wird in einen normalisierten Vektor der Dimension 512 umgewandelt
+- Embeddings werden L2-normalisiert
+- Bei fehlender oder ungültiger URL wird das Produkt übersprungen (behält Text-Embedding)
+
+**Output:** `data/kaggle_cleaned_with_all_embeddings.json` (enthält zusätzlich `image_embedding` Feld)
+
+**Hinweis:** Dieser Schritt kann mit `--skip-image-embeddings` übersprungen werden.
+
+### Schritt 5: Embedding-Fusion
+
+**Input:** `data/kaggle_cleaned_with_all_embeddings.json` (oder Text-Embeddings nur, falls Schritt 4 übersprungen)
+
+**Prozess:**
+- **Multi-Embedding Fusion:** Kombiniert Text-, Style- und Image-Embeddings intelligent:
+  - **Alle drei vorhanden:** `hybrid = 0.4 * text + 0.3 * style + 0.3 * image`
+  - **Text + Style:** `hybrid = 0.6 * text + 0.4 * style`
+  - **Text + Image:** `hybrid = 0.5 * text + 0.5 * image` (Original-Verhalten)
+  - **Style + Image:** `hybrid = 0.5 * style + 0.5 * image`
+  - **Fallback:** Falls nur ein Embedding vorhanden, wird dieses verwendet
+- Alle Fusionen werden L2-normalisiert
+- Das finale `embedding` Feld wird mit dem Hybrid-Embedding überschrieben
+- Zwischenfelder (`image_embedding`, `embedding_style`) werden entfernt (Platzersparnis)
+
+**Output:** `data/kaggle_fused_embeddings.json`
+
+**Vorteil der Style-Only Integration:**
+- Reduziert Kategorie-Bias (z.B. "T-Shirt" wird weniger stark gewichtet)
+- Fokussiert auf ästhetische/Stil-Aspekte für bessere Stil-basierte Empfehlungen
+- Kombiniert semantische (Text), stilistische (Style) und visuelle (Image) Informationen
+
+### Schritt 6: Finale Ausgabe
+
+**Input:** `data/kaggle_fused_embeddings.json`
+
+**Prozess:**
+- Kopiert die Datei nach `products.json` im `getDataKaggle` Verzeichnis
+- Datei ist bereit für die iOS-App
+
+**Output:** `products.json`
+
+## Embedding-Zusammensetzung
+
+### Embedding-Text (`embedding_text`)
+
+Das `embedding_text` Feld wird in Schritt 1 erstellt und enthält eine optimierte Textrepräsentation für CLIP:
+
+**Zusammensetzung (in dieser Reihenfolge):**
+1. **Gender** (z.B. "Men", "Women", "Unisex")
+2. **Title** (Produkttitel)
+3. **Color** (Farbe aus `attributes.color`)
+4. **Style Tags** (aus `attributes.style` - Liste wird erweitert)
+5. **Materials** (aus `materials.list` - Liste wird erweitert)
+6. **Fit Tags** (aus `attributes.fit` - Liste wird erweitert)
+
+**Beispiel:**
+```
+"Men Blue T-Shirt Casual Cotton Regular Fit"
+```
+
+**Deduplizierung:** Wörter werden dedupliziert (case-insensitive), um Redundanz zu vermeiden.
+
+### Style-Only Embedding-Text (`embedding_text_style`)
+
+Das `embedding_text_style` Feld wird in Schritt 1 erstellt und enthält eine **kategorie-freie** Textrepräsentation für CLIP:
+
+**Zusammensetzung (in dieser Reihenfolge):**
+1. **Color** (Farbe aus `attributes.color`)
+2. **Style Tags** (aus `attributes.style` - Liste wird erweitert)
+3. **Fit Tags** (aus `attributes.fit` - Liste wird erweitert)
+4. **Materials** (aus `materials.list` - Liste wird erweitert)
+5. **"Fashion aesthetic"** (allgemeiner Stil-Deskriptor)
+
+**Wichtig:** Gender und Title werden **bewusst weggelassen**, um Kategorie-Bias zu vermeiden (z.B. "T-Shirt", "Jersey", "Pant" werden nicht im Embedding-Text enthalten).
+
+**Beispiel:**
+```
+"Blue Casual Regular Fit Cotton Fashion aesthetic"
+```
+
+**Deduplizierung:** Wörter werden dedupliziert (case-insensitive), um Redundanz zu vermeiden.
+
+### Text-Embedding (`embedding`)
+
+- **Modell:** CLIP (OpenAI CLIP via HuggingFace)
+- **Dimension:** 512 (CLIP Standard)
+- **Normalisierung:** L2-normalisiert (Einheitsvektor)
+- **Input:** `embedding_text` Feld (oder `title` als Fallback)
+- **Token-Limit:** Maximal 77 Tokens (CLIP Limit, automatisch getrunkt)
+- **Enthält:** Gender, Title, Color, Style, Materials, Fit (vollständige Produktinformation)
+
+### Style-Only Embedding (`embedding_style`)
+
+- **Modell:** CLIP (gleiches Modell wie Text)
+- **Dimension:** 512 (CLIP Standard)
+- **Normalisierung:** L2-normalisiert (Einheitsvektor)
+- **Input:** `embedding_text_style` Feld
+- **Token-Limit:** Maximal 77 Tokens (CLIP Limit, automatisch getrunkt)
+- **Enthält:** Nur Color, Style, Fit, Materials (ohne Gender/Title/Kategorie)
+- **Zweck:** Reduziert Kategorie-Bias und fokussiert auf ästhetische/Stil-Aspekte
+
+### Image-Embedding (`image_embedding`)
+
+- **Modell:** CLIP (gleiches Modell wie Text)
+- **Dimension:** 512 (CLIP Standard)
+- **Normalisierung:** L2-normalisiert (Einheitsvektor)
+- **Input:** Produktbild von `image_link` URL
+- **Format:** RGB-Bild, automatisch konvertiert
+
+### Finales Hybrid-Embedding (`embedding`)
+
+Das finale `embedding` Feld im Output ist ein **Multi-Modal Hybrid-Embedding**, das Text-, Style- und Bildinformationen intelligent kombiniert:
+
+**Fusion-Strategien (priorisiert):**
+
+1. **Alle drei Embeddings vorhanden (Text + Style + Image):**
+   ```
+   hybrid = 0.4 * text_embedding + 0.3 * embedding_style + 0.3 * image_embedding
+   hybrid = L2_normalize(hybrid)
+   ```
+   - Text erhält höchstes Gewicht (0.4) für semantische Information
+   - Style und Image erhalten je 0.3 für ausgewogene Stil- und visuelle Repräsentation
+
+2. **Text + Style (kein Image):**
+   ```
+   hybrid = 0.6 * text_embedding + 0.4 * embedding_style
+   hybrid = L2_normalize(hybrid)
+   ```
+   - Kombiniert vollständige Produktinformation mit Stil-Fokus
+
+3. **Text + Image (kein Style):**
+   ```
+   hybrid = 0.5 * text_embedding + 0.5 * image_embedding
+   hybrid = L2_normalize(hybrid)
+   ```
+   - Original-Verhalten für Rückwärtskompatibilität
+
+4. **Style + Image (kein Text):**
+   ```
+   hybrid = 0.5 * embedding_style + 0.5 * image_embedding
+   hybrid = L2_normalize(hybrid)
+   ```
+   - Fokus auf Stil und visuelle Aspekte
+
+5. **Fallbacks (nur ein Embedding):**
+   - Falls nur Text: `embedding = text_embedding`
+   - Falls nur Style: `embedding = embedding_style`
+   - Falls nur Image: `embedding = image_embedding`
+
+**Vorteile des Multi-Modal Hybrid-Embeddings:**
+- **Reduzierter Kategorie-Bias:** Style-Only Embedding fokussiert auf ästhetische Aspekte ohne Kategorie-Informationen
+- **Bessere Stil-Empfehlungen:** Kombiniert semantische (Text), stilistische (Style) und visuelle (Image) Informationen
+- **Flexible Gewichtung:** Unterschiedliche Gewichtungen je nach verfügbarer Information
+- **Robustheit:** Funktioniert auch wenn einzelne Embeddings fehlen
+
+**Dimension:** 512 (wie die einzelnen Embeddings)
+**Normalisierung:** L2-normalisiert (Einheitsvektor)
+
