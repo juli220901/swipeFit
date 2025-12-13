@@ -24,5 +24,6 @@ struct ContentView: View {
                 }
         }
         .accentColor(.black) // Or your brand color
+        .preferredColorScheme(.light) // Force light mode
     }
 }
