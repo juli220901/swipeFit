@@ -193,6 +193,12 @@ class FeedViewModel: ObservableObject {
         selectedGenders.removeAll()
     }
     
+    func clearFiltersExceptGender() {
+        selectedCategories.removeAll()
+        selectedColors.removeAll()
+        // Geschlecht wird nicht zurückgesetzt
+    }
+    
     // Favorites Filter Logic
     func toggleFavCategory(_ category: String) {
         if favSelectedCategories.contains(category) { favSelectedCategories.remove(category) }

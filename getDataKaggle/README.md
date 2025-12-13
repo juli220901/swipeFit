@@ -20,11 +20,13 @@ pip install -r requirements.txt
 python run_kaggle_pipeline.py
 ```
 
-Dies führt automatisch alle Schritte aus:
+Dies führt automatisch alle 6 Schritte aus:
 1. Transformation der Kaggle JSON-Dateien
-2. Generierung von Text-Embeddings
-3. Generierung von Image-Embeddings (optional)
-4. Erstellung der finalen `products.json`
+2. Datenbereinigung (Notebook: `sortDataKaggle.ipynb`)
+3. Generierung von Text-Embeddings
+4. Generierung von Image-Embeddings (optional)
+5. Fusion von Text- und Image-Embeddings
+6. Erstellung der finalen `products.json`
 
 ### Einzelne Schritte
 
@@ -41,6 +43,7 @@ Optionen:
 - `--inr_to_eur`: Wechselkurs INR zu EUR (default: 0.011)
 - `--no-url-check`: Deaktiviert URL-Verfügbarkeitsprüfung
 - `--max-files`: Begrenzt die Anzahl der zu verarbeitenden JSON-Dateien (nützlich zum Testen)
+- `--random`: Wählt Dateien zufällig aus statt alphabetisch (nur mit `--max-files`)
 
 #### URL-Check (Option A: Die schnelle, unsichere Methode)
 
@@ -55,10 +58,21 @@ Verwende `--no-url-check` um die Prüfung zu deaktivieren (z.B. für schnelleres
 #### 2. Pipeline-Optionen
 
 ```bash
-python run_kaggle_pipeline.py --start-at 2  # Startet bei Schritt 2
-python run_kaggle_pipeline.py --skip-image-embeddings  # Überspringt Image-Embeddings
+python run_kaggle_pipeline.py --start-at 2  # Startet bei Schritt 2 (1-6 möglich)
+python run_kaggle_pipeline.py --skip-image-embeddings  # Überspringt Image-Embeddings (Schritt 4)
 python run_kaggle_pipeline.py --max-files 100  # Verarbeitet nur die ersten 100 JSON-Dateien (nützlich zum Testen)
+python run_kaggle_pipeline.py --max-files 100 --random  # Wählt 100 Dateien zufällig aus
 ```
+
+**Pipeline-Schritte:**
+- **Schritt 1**: Transformation der Kaggle JSON-Dateien (`transform_kaggle_data.py`)
+- **Schritt 2**: Datenbereinigung (Notebook `sortDataKaggle.ipynb`)
+- **Schritt 3**: Text-Embeddings generieren (`getData/scripts/generate_embeddings.py`)
+- **Schritt 4**: Image-Embeddings generieren (`getData/scripts/generate_image_embeddings.py`, optional)
+- **Schritt 5**: Fusion von Text- und Image-Embeddings
+- **Schritt 6**: Erstellung der finalen `products.json`
+
+**Hinweis:** Die Pipeline nutzt Scripts aus dem `getData/scripts/` Verzeichnis für die Embedding-Generierung.
 
 ## Ausgabe
 

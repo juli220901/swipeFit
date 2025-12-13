@@ -109,7 +109,7 @@ struct VerticalFeedView: View {
                     HStack {
                         Spacer()
                         Button(action: {
-                            viewModel.clearFilters()
+                            viewModel.clearFiltersExceptGender()
                         }) {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.clockwise")
@@ -334,23 +334,6 @@ struct ScrollableCardView: View {
         // Important: The background of the ScrollView must be clear so swipes outside content don't register?
         // Actually we want to catch swipes.
         .background(Color.clear)
-        
-        // Overlay Swipe Indicators
-        .overlay(
-            ZStack {
-                if offset.width > 0 {
-                    Rectangle()
-                    .fill(Color.green.opacity(0.3))
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                } else if offset.width < 0 {
-                    Rectangle()
-                    .fill(Color.red.opacity(0.3))
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                }
-            }
-        )
         
         // Swipe Logic
         .offset(x: offset.width)
