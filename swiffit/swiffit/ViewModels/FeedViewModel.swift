@@ -523,7 +523,7 @@ class FeedViewModel: ObservableObject {
         favoritesUpdateID = UUID()
         objectWillChange.send()
         
-        clearFilters()
+        clearFiltersExceptGender()
         loadData()
         
         // We probably DON'T want to wipe the remote DB on reset unless explicitly requested

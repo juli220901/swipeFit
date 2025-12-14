@@ -25,6 +25,7 @@ CLEANED_FILE = os.path.join(DATA_DIR, "kaggle_cleaned_data.json")
 TEXT_EMB_FILE = os.path.join(DATA_DIR, "kaggle_cleaned_with_text_embeddings.json")
 ALL_EMB_FILE = os.path.join(DATA_DIR, "kaggle_cleaned_with_all_embeddings.json")
 FUSED_EMB_FILE = os.path.join(DATA_DIR, "kaggle_fused_embeddings.json")
+ARCHETYPE_SCORES_FILE = os.path.join(DATA_DIR, "kaggle_with_archetype_scores.json")
 
 # Pipeline steps
 STEPS = {
@@ -64,9 +65,16 @@ STEPS = {
         "description": "Combines text and image embeddings into hybrid embeddings"
     },
     6: {
+        "name": "Generate Archetype Scores",
+        "script": "generate_archetype_scores.py",
+        "input": ALL_EMB_FILE,
+        "output": ARCHETYPE_SCORES_FILE,
+        "description": "Generates archetype scores using CLIP Zero-Shot Classification"
+    },
+    7: {
         "name": "Create Final products.json",
         "script": None,
-        "input": FUSED_EMB_FILE,
+        "input": ARCHETYPE_SCORES_FILE,
         "output": os.path.join(SCRIPT_DIR, "products.json"),
         "description": "Copies final file to products.json"
     }
@@ -262,22 +270,69 @@ def step_4_fuse_embeddings():
         traceback.print_exc()
         return False
 
-def step_5_final_output():
-    """Step 6: Create final products.json."""
+def step_6_generate_archetype_scores():
+    """Step 6: Generate archetype scores using CLIP Zero-Shot Classification."""
     print("\n" + "="*60)
-    print("STEP 6: Create Final products.json")
+    print("STEP 6: Generate Archetype Scores")
     print("="*60)
     
-    input_file = STEPS[6]["input"]  # Use output from step 5 (FUSED_EMB_FILE)
+    script_path = os.path.join(GETDATA_SCRIPTS_DIR, "generate_archetype_scores.py")
+    input_file = STEPS[6]["input"]  # Use output from step 4 (ALL_EMB_FILE)
     output_file = STEPS[6]["output"]
+    config_file = os.path.join(SCRIPT_DIR, "archetypes_config.json")
     
-    # Fallback chain: fused -> all_emb -> text_emb
+    # Fallback chain: all_emb -> fused -> text_emb
     if not os.path.exists(input_file):
-        input_file = STEPS[4]["output"]  # Try step 4 output
-        print(f"⚠️  Step 5 output not found, trying Step 4 output: {input_file}")
+        input_file = STEPS[5]["output"]  # Try step 5 output (fused)
+        print(f"⚠️  Step 4 output not found, trying Step 5 output (fused): {input_file}")
         if not os.path.exists(input_file):
-            input_file = STEPS[3]["output"]  # Try step 3 output
-            print(f"⚠️  Step 4 output not found, using Step 3 output: {input_file}")
+            input_file = STEPS[3]["output"]  # Try step 3 output (text only)
+            print(f"⚠️  Step 5 output not found, using Step 3 output: {input_file}")
+    
+    if not os.path.exists(input_file):
+        print(f"❌ Error: Input file not found: {input_file}")
+        return False
+    
+    if not os.path.exists(config_file):
+        print(f"❌ Error: Archetype config file not found: {config_file}")
+        return False
+    
+    # Ensure data directory exists
+    os.makedirs(DATA_DIR, exist_ok=True)
+    
+    # Call generate_archetype_scores.py with custom paths
+    cmd = f"python3 {script_path} --input_file {input_file} --output_file {output_file} --config_file {config_file}"
+    
+    if not run_command(cmd, cwd=GETDATA_SCRIPTS_DIR):
+        return False
+    
+    # Verify output file exists
+    if not os.path.exists(output_file):
+        print(f"❌ Error: Output file not created: {output_file}")
+        return False
+    
+    print(f"✅ Created: {output_file}")
+    return True
+
+def step_7_final_output():
+    """Step 7: Create final products.json."""
+    print("\n" + "="*60)
+    print("STEP 7: Create Final products.json")
+    print("="*60)
+    
+    input_file = STEPS[7]["input"]  # Use output from step 6 (ARCHETYPE_SCORES_FILE)
+    output_file = STEPS[7]["output"]
+    
+    # Fallback chain: archetype_scores -> fused -> all_emb -> text_emb
+    if not os.path.exists(input_file):
+        input_file = STEPS[5]["output"]  # Try step 5 output (fused)
+        print(f"⚠️  Step 6 output not found, trying Step 5 output: {input_file}")
+        if not os.path.exists(input_file):
+            input_file = STEPS[4]["output"]  # Try step 4 output
+            print(f"⚠️  Step 5 output not found, trying Step 4 output: {input_file}")
+            if not os.path.exists(input_file):
+                input_file = STEPS[3]["output"]  # Try step 3 output
+                print(f"⚠️  Step 4 output not found, using Step 3 output: {input_file}")
     
     if not os.path.exists(input_file):
         print(f"❌ Error: Input file not found: {input_file}")
@@ -295,7 +350,7 @@ def step_5_final_output():
 def main():
     parser = argparse.ArgumentParser(description="Run Kaggle Dataset Pipeline")
     parser.add_argument("--start-at", type=int, default=1, 
-                       help="Step number to start at (1-6). Default: 1")
+                       help="Step number to start at (1-7). Default: 1")
     parser.add_argument("--skip-image-embeddings", action="store_true",
                        help="Skip image embedding generation (Step 4). Fusion will use text embeddings only.")
     parser.add_argument("--max-files", type=int, default=None,
@@ -307,8 +362,8 @@ def main():
     
     start_step = args.start_at
     
-    if start_step < 1 or start_step > 6:
-        print("❌ Invalid start step. Please choose between 1 and 6.")
+    if start_step < 1 or start_step > 7:
+        print("❌ Invalid start step. Please choose between 1 and 7.")
         return
     
     print("🚀 Starting Kaggle Dataset Pipeline...")
@@ -331,7 +386,9 @@ def main():
     if start_step <= 5:
         steps_to_run.append((5, step_4_fuse_embeddings))
     if start_step <= 6:
-        steps_to_run.append((6, step_5_final_output))
+        steps_to_run.append((6, step_6_generate_archetype_scores))
+    if start_step <= 7:
+        steps_to_run.append((7, step_7_final_output))
     
     for step_num, step_func in steps_to_run:
         if not step_func():
@@ -342,7 +399,7 @@ def main():
     print("\n" + "="*60)
     print("🎉 Pipeline completed successfully!")
     print("="*60)
-    print(f"📄 Final output: {STEPS[6]['output']}")
+    print(f"📄 Final output: {STEPS[7]['output']}")
 
 if __name__ == "__main__":
     main()

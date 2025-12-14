@@ -1,0 +1,58 @@
+{
+  "streetwear": [
+    "streetwear fashion clothing",
+    "urban aesthetic outfit",
+    "trendy oversized hypebeast style",
+    "street style casual wear",
+    "urban street fashion"
+  ],
+  "goth": [
+    "goth fashion clothing",
+    "dark aesthetic outfit",
+    "gothic style dark wear",
+    "alternative dark fashion",
+    "gothic aesthetic clothing"
+  ],
+  "casual_minimalist": [
+    "casual minimalist fashion",
+    "simple clean aesthetic outfit",
+    "minimalist style clothing",
+    "basic casual wear",
+    "clean simple fashion"
+  ],
+  "vintage_retro": [
+    "vintage retro fashion",
+    "retro style clothing",
+    "vintage aesthetic outfit",
+    "classic retro wear",
+    "vintage inspired fashion"
+  ],
+  "sport_performance": [
+    "athletic performance wear",
+    "sporty gym clothing",
+    "activewear jersey",
+    "sport performance outfit",
+    "athletic sportswear"
+  ],
+  "elegant_formal": [
+    "elegant formal wear",
+    "sophisticated business attire",
+    "formal elegant outfit",
+    "professional business clothing",
+    "refined elegant fashion"
+  ],
+  "bohemian": [
+    "bohemian fashion style",
+    "boho chic outfit",
+    "free-spirited bohemian wear",
+    "boho aesthetic clothing",
+    "bohemian casual fashion"
+  ],
+  "preppy": [
+    "preppy style clothing",
+    "classic preppy outfit",
+    "preppy casual wear",
+    "preppy aesthetic fashion",
+    "preppy classic style"
+  ]
+}

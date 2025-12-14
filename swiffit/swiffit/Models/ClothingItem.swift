@@ -14,10 +14,11 @@ struct ClothingItem: Identifiable, Codable, Equatable {
     var isFavorite: Bool = false
     var brand: String = "Uniqlo"
     let embedding: [Double] // Added for recommendation engine
+    let archetypeScores: [String: Double]? // Archetype style scores (sparse, Top 3)
     
     enum CodingKeys: String, CodingKey {
         case id, title, price, description, gender, materials, image_link, link, embedding, brand
-        case categories, attributes
+        case categories, attributes, archetype_scores
     }
     
     // Helper structs for nested JSON
@@ -77,6 +78,7 @@ struct ClothingItem: Identifiable, Codable, Equatable {
         gender = try container.decodeIfPresent(String.self, forKey: .gender) ?? ""
         brand = try container.decodeIfPresent(String.self, forKey: .brand) ?? "Uniqlo"
         embedding = try container.decodeIfPresent([Double].self, forKey: .embedding) ?? []
+        archetypeScores = try container.decodeIfPresent([String: Double].self, forKey: .archetype_scores)
         
         isFavorite = false
     }
@@ -107,7 +109,7 @@ struct ClothingItem: Identifiable, Codable, Equatable {
         try container.encode(mats, forKey: .materials)
     }
     
-    init(id: String, title: String, price: Double, description: String, category: String, image: String, link: String = "", gender: String = "", material: String = "", color: String = "", isFavorite: Bool = false, embedding: [Double] = []) {
+    init(id: String, title: String, price: Double, description: String, category: String, image: String, link: String = "", gender: String = "", material: String = "", color: String = "", isFavorite: Bool = false, embedding: [Double] = [], archetypeScores: [String: Double]? = nil) {
         self.id = id
         self.title = title
         self.price = price
@@ -121,6 +123,7 @@ struct ClothingItem: Identifiable, Codable, Equatable {
         self.isFavorite = isFavorite
         self.brand = "Uniqlo"
         self.embedding = embedding
+        self.archetypeScores = archetypeScores
     }
     
     // Helper to format price

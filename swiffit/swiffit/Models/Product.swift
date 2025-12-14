@@ -15,6 +15,7 @@ struct Product: Identifiable, Codable, Equatable {
     var isFavorite: Bool = false
     let embedding: [Double]
     let link: String // Changed to stored property
+    let archetypeScores: [String: Double]? // Archetype style scores (sparse, Top 3)
     
     // Compatibility helpers for UI
     var image: String {
@@ -50,7 +51,8 @@ struct Product: Identifiable, Codable, Equatable {
         link: String = "", // Added link param
         gender: String,
         isFavorite: Bool = false,
-        embedding: [Double] = []
+        embedding: [Double] = [],
+        archetypeScores: [String: Double]? = nil
     ) {
         self.id = id
         self.title = title
@@ -66,6 +68,7 @@ struct Product: Identifiable, Codable, Equatable {
         self.gender = gender
         self.isFavorite = isFavorite
         self.embedding = embedding
+        self.archetypeScores = archetypeScores
     }
     
     // Convenience init from ClothingItem
@@ -84,6 +87,7 @@ struct Product: Identifiable, Codable, Equatable {
         self.gender = item.gender
         self.isFavorite = item.isFavorite
         self.embedding = item.embedding
+        self.archetypeScores = item.archetypeScores
     }
     
     // MARK: - Material Parsing

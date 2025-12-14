@@ -183,6 +183,9 @@ extension RecommendationService {
             // Soft Boosts from Attribute Preferences
             score += calculateAttributeBoost(item: item, preferences: preferences)
             
+            // Archetype Boost (Style-based recommendations across categories)
+            score += calculateArchetypeBoost(item: item, preferences: preferences)
+            
             return (item, score)
         }
         
@@ -248,6 +251,35 @@ extension RecommendationService {
         // Brand Boost (Smaller factor)
         if let brandWeight = preferences.brandWeights[item.brand], brandWeight > 0 {
             boost += brandWeight * 0.05
+        }
+        
+        return boost
+    }
+    
+    // MARK: - Archetype Boost Calculation
+    /// Calculates boost based on archetype style scores and user preferences
+    /// Example: If user likes streetwear (preference: 0.8) and item has streetwear score: 0.9
+    /// → Boost = 0.9 * 0.8 = 0.72 (strong boost for style-based recommendations)
+    private func calculateArchetypeBoost(item: Product, preferences: UserPreferences) -> Double {
+        guard let itemArchetypeScores = item.archetypeScores, !itemArchetypeScores.isEmpty else {
+            return 0.0 // No archetype scores available
+        }
+        
+        guard !preferences.archetypeWeights.isEmpty else {
+            return 0.0 // User has no archetype preferences yet
+        }
+        
+        var boost = 0.0
+        let boostFactor = 0.2 // Max weight for archetype matching (slightly higher than material/occasion)
+        
+        // For each archetype the item has, check if user has a preference
+        for (archetypeName, itemScore) in itemArchetypeScores {
+            if let userPreference = preferences.archetypeWeights[archetypeName], userPreference > 0 {
+                // Multiply item score with user preference weight
+                // This creates a strong boost when both item and user align on an archetype
+                let alignment = itemScore * userPreference
+                boost += alignment * boostFactor
+            }
         }
         
         return boost

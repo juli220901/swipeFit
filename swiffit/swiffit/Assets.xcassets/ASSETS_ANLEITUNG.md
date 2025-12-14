@@ -128,3 +128,4 @@ Image(systemName: "heart.fill")
 - Lösung: Prüfe `ASSETCATALOG_COMPILER_APPICON_NAME` in Build Settings
 
 
+

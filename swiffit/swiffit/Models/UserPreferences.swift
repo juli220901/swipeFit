@@ -7,6 +7,7 @@ struct UserPreferences: Codable {
     var genderWeights: [String: Double] = [:]
     var materialWeights: [String: Double] = [:]
     var occasionWeights: [String: Double] = [:]
+    var archetypeWeights: [String: Double] = [:] // Archetype style preferences (e.g., "streetwear": 0.8)
     
     // Track recent dislikes to prevent clumping and enforce banishment
     var recentDislikes: [String: Int] = [:] // Key: Category, Value: Streak count
