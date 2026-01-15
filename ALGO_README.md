@@ -17,9 +17,10 @@ In addition to visual similarity, the algorithm now learns specific attribute pr
 - **Concept**: Instead of strictly filtering out items (like "Only show Cotton"), the algorithm applies a **"Soft Boost"** to items that match your learned preferences.
 - **Example**: If you like many "Linen" items, future Linen items get a score bonus (+15%). This means a Linen shirt that is visually different from your usual style might still appear because the material matches your taste.
 - **Attributes Tracked**:
-    - **Material**: Cotton, Silk, Wool, etc.
-    - **Occasion**: Formal, Casual, Sport, Lounge.
-    - **Brand**: Subtle boost for brands you consistently like.
+    - **Material**: Cotton, Silk, Wool, etc. (max boost: +15% per matching material)
+    - **Occasion**: Formal, Casual, Sport, Lounge. (max boost: +15% per matching occasion)
+    - **Brand**: Subtle boost for brands you consistently like. (max boost: +5% per matching brand)
+    - **Archetype**: Style-based recommendations across categories (max boost: +20% per matching archetype)
 
 *Note: Gender remains a strict filter.*
 
@@ -78,8 +79,19 @@ The app actively parses product data to fine-tune understanding:
 - **Material**: (e.g., Cotton, Linen, Silk, Polyester). Parsed from product descriptions.
 - **Occasion**: (e.g., Casual, Formal, Sport, Lounge). Inferred from keywords like "suit", "jogger", "blazer".
 - **Category**: (e.g., T-Shirt, Pants, Dress). Used for filtering and ensuring variety.
+- **Archetype Scores**: Style-based classifications (Streetwear, Minimalist, Goth, etc.) that enable cross-category recommendations. Generated using CLIP Zero-Shot Classification during data processing.
 
-### 3. User Behavior Metrics
+### 3. Archetype-Based Recommendations
+The algorithm uses **Archetype Scores** to enable style-based recommendations across categories:
+
+- **What are Archetypes?**: Style classifications (Streetwear, Minimalist, Goth, Vintage, Sport, Formal, Bohemian, Preppy) that capture aesthetic preferences independent of product category.
+- **How it works**: 
+  - Each product has archetype scores (Top 3, generated via CLIP Zero-Shot Classification)
+  - When a user likes products with a certain archetype, that archetype preference is learned
+  - Products matching the user's archetype preferences get a boost (up to +20%)
+- **Example**: If you like Streetwear T-Shirts, the algorithm will also recommend Streetwear Jackets, even though they're different categories. This enables cross-category style recommendations.
+
+### 4. User Behavior Metrics
 - **Dwell Time**: How long a user looks at a card before swiping. Long dwell times on Likes boost the weight. Fast swipes on Dislikes increase the negative penalty.
 - **Detail Expansion**: Opening the detail view is a strong proxy for "Intent", amplifying the weight of the subsequent swipe.
 

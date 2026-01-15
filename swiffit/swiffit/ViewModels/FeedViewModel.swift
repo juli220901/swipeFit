@@ -91,6 +91,7 @@ class FeedViewModel: ObservableObject {
     }
     
     func loadData() {
+        if isLoading { return }
         isLoading = true
         
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -112,7 +113,8 @@ class FeedViewModel: ObservableObject {
                 // Shuffle once for static random order, but no adaptive sorting later
                 self?.allItems = processedProducts.shuffled()
                 self?.applyFilters() // This initializes itemPool and fills feed
-                self?.isLoading = false
+                // isLoading will be set to false inside refillFeed's completion if needed, 
+                // or we can keep it here but we need to ensure items are actually being fetched.
             }
         }
     }
@@ -232,6 +234,11 @@ class FeedViewModel: ObservableObject {
         // Prefetch Trigger: If we have fewer than 5 items left
         guard items.count < 5 else { return }
         
+        // If we have no items at all, we are definitely loading
+        if items.isEmpty {
+            isLoading = true
+        }
+        
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
             
@@ -239,7 +246,6 @@ class FeedViewModel: ObservableObject {
             let currentQueueIds = Set(self.items.map { $0.id })
             
             // Also include items that are already favorited in the seen list to prevent them from reappearing
-            // This is a robust check in case they weren't added to seenItemIds correctly before
             let favoriteIds = Set(self.favoriteItems.map { $0.id })
             
             let effectivelySeenIds = self.seenItemIds.union(currentQueueIds).union(favoriteIds)
@@ -256,10 +262,20 @@ class FeedViewModel: ObservableObject {
             
             DispatchQueue.main.async {
                 // Append unique items
+                var addedAny = false
                 for item in newBucket {
                     if !currentQueueIds.contains(item.id) {
                         self.items.append(item)
+                        addedAny = true
                     }
+                }
+                
+                self.isLoading = false
+                
+                // If we still have no items and we didn't add any, we are caught up
+                // (or there was an error, but generateBucket usually returns something if pool is not empty)
+                if self.items.isEmpty {
+                    print("⚠️ refillFeed: No items found even after generating bucket. itemPool size: \(self.itemPool.count)")
                 }
             }
         }

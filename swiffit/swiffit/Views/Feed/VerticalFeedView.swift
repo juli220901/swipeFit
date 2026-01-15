@@ -128,7 +128,16 @@ struct VerticalFeedView: View {
                 // Use GeometryReader to pass the available space for the card area
                 GeometryReader { cardSpace in
             ZStack {
-                if viewModel.items.isEmpty {
+                if viewModel.isLoading && viewModel.items.isEmpty {
+                    VStack {
+                        ProgressView()
+                            .scaleEffect(1.5)
+                            .padding()
+                        Text("Produkte werden geladen...")
+                            .foregroundColor(.gray)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if viewModel.items.isEmpty {
                     VStack {
                         Image(systemName: "checkmark.circle")
                             .font(.system(size: 50))
@@ -174,9 +183,6 @@ struct VerticalFeedView: View {
             }
         }
         .onAppear {
-            if viewModel.items.isEmpty {
-                viewModel.loadData()
-            }
             startTime = Date()
         }
         .onChange(of: viewModel.items.first?.id) {

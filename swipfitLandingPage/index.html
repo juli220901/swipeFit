@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwipeFit | Finde deinen Style mit einem Swipe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#ffffff',
+                        accent: '#3b82f6', // modern blue
+                        dark: '#0a0a0a',
+                        surface: '#171717',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+    </style>
+</head>
+
+<body class="bg-dark text-white font-sans selection:bg-accent selection:text-white overflow-x-hidden">
+
+    <!-- Header / Nav -->
+    <nav
+        class="fixed top-0 w-full z-50 transition-all duration-300 border-b border-white/5 bg-dark/80 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="logo.png" alt="SwipeFit Logo" class="h-10 w-auto">
+                <span class="text-xl font-bold tracking-tighter">SwipeFit</span>
+            </div>
+            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-white/70">
+                <a href="#how-it-works" class="hover:text-white transition-colors">So funktioniert's</a>
+                <a href="#demo" class="hover:text-white transition-colors">Live Demo</a>
+                <a href="#ai-tech" class="hover:text-white transition-colors">KI-Technologie</a>
+            </div>
+            <a href="#"
+                class="px-5 py-2.5 bg-white text-dark rounded-full text-sm font-bold hover:scale-105 transition-transform active:scale-95">
+                App laden (Soon)
+            </a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero Section -->
+        <section id="hero" class="relative min-h-screen flex items-center pt-20 overflow-hidden">
+            <!-- Background effects -->
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10">
+                <div
+                    class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-accent/20 blur-[120px] rounded-full bg-blob">
+                </div>
+                <div class="absolute bottom-[10%] right-[-5%] w-[30%] h-[30%] bg-blue-500/10 blur-[100px] rounded-full bg-blob"
+                    style="animation-delay: -2s;"></div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="hero-content space-y-8">
+                    <div
+                        class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-accent uppercase tracking-widest">
+                        <i data-lucide="sparkles" class="w-3 h-3"></i>
+                        AI-Powered Fashion Discovery
+                    </div>
+                    <h1 class="text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tighter leading-[0.9]">
+                        Finde deinen <br>
+                        <span
+                            class="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-white/40">Style
+                            mit einem</span> <br>
+                        <span class="text-accent italic">Swipe.</span>
+                    </h1>
+                    <p class="text-lg md:text-xl text-white/60 max-w-xl leading-relaxed">
+                        Schluss mit endlosem Scrollen. SwipeFit lernt deinen Geschmack in Echtzeit und präsentiert dir
+                        Mode, die wirklich zu dir passt.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                        <button
+                            class="px-8 py-4 bg-white text-dark rounded-2xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-accent hover:text-white transition-all duration-300 group">
+                            Coming Soon
+                            <i data-lucide="arrow-right"
+                                class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hero-image relative flex justify-center lg:justify-end">
+                    <!-- Phone Mockup Container -->
+                    <div
+                        class="relative w-[300px] h-[600px] md:w-[340px] md:h-[680px] bg-surface rounded-[3.5rem] border-8 border-white/5 shadow-2xl overflow-hidden group">
+                        <!-- Screen content -->
+                        <div class="absolute inset-0 bg-[#F2F2F7] flex flex-col">
+                            <!-- Top Filter Bar -->
+                            <div
+                                class="pt-12 px-1 pb-2 bg-white flex justify-center gap-1 items-center border-b border-zinc-100">
+                                <div
+                                    class="px-2 py-1.5 bg-zinc-100 rounded-lg flex items-center gap-1 border border-zinc-200">
+                                    <span class="text-[12px] text-zinc-900 font-medium">Kategorie</span>
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-500"></i>
+                                </div>
+                                <div
+                                    class="px-2 py-1.5 bg-zinc-100 rounded-lg flex items-center gap-1 border border-zinc-200">
+                                    <span class="text-[12px] text-zinc-900 font-medium">Farbe</span>
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-500"></i>
+                                </div>
+                                <div
+                                    class="px-2 py-1.5 bg-white rounded-lg flex items-center gap-1 border border-zinc-200">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-zinc-900"></i>
+                                    <span class="text-[12px] text-zinc-900 font-medium">Zurücksetzen</span>
+                                </div>
+                            </div>
+
+                            <!-- Main Content Area (Card Stack) -->
+                            <div class="flex-1 p-3 relative overflow-hidden">
+                                <div
+                                    class="h-full bg-white rounded-[2rem] shadow-sm border border-zinc-100 flex flex-col overflow-hidden">
+                                    <!-- Product Image Space -->
+                                    <div class="flex-1 bg-zinc-50 flex items-center justify-center relative">
+                                        <i data-lucide="shirt" class="w-32 h-32 text-zinc-200"></i>
+                                        <!-- Action Buttons Overlay -->
+                                        <div class="absolute right-4 bottom-4 flex flex-col gap-3">
+                                            <div
+                                                class="w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center">
+                                                <i data-lucide="rotate-ccw" class="w-5 h-5 text-zinc-900"></i>
+                                            </div>
+                                            <div
+                                                class="w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center">
+                                                <i data-lucide="share-2" class="w-5 h-5 text-zinc-900"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Product Info -->
+                                    <div class="p-5 pb-8">
+                                        <h4 class="text-[20px] font-bold text-zinc-900 leading-tight mb-1">Spykar Men
+                                            Style Essentials</h4>
+                                        <h5 class="text-[18px] font-bold text-zinc-900 leading-tight mb-2">Spykar Basic
+                                            Attire Series...</h5>
+                                        <span class="text-[20px] font-bold text-zinc-900">24,19 €</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Tab Bar -->
+                            <div class="h-20 bg-white border-t border-zinc-100 px-8 flex items-center justify-between">
+                                <div class="flex flex-col items-center gap-1">
+                                    <div class="w-16 h-10 bg-zinc-100 rounded-full flex items-center justify-center">
+                                        <i data-lucide="layout-grid" class="w-6 h-6 text-zinc-900"></i>
+                                    </div>
+                                    <span class="text-[11px] font-bold text-zinc-900">Feed</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1">
+                                    <i data-lucide="heart" class="w-6 h-6 text-zinc-400"></i>
+                                    <span class="text-[11px] font-medium text-zinc-400">Favorites</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1">
+                                    <i data-lucide="settings" class="w-6 h-6 text-zinc-400"></i>
+                                    <span class="text-[11px] font-medium text-zinc-400">Settings</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works Section -->
+        <section id="how-it-works" class="py-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="text-center mb-20">
+                    <h2 class="text-4xl md:text-5xl font-bold tracking-tight mb-4">In 3 Schritten zum perfekten
+                        Kleiderschrank</h2>
+                    <p class="text-white/40 text-lg max-w-2xl mx-auto">Unser Algorithmus versteht dich besser als jeder
+                        Fashion-Berater.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
+                    <!-- Connector line for desktop -->
+                    <div
+                        class="hidden md:block absolute top-1/2 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-y-1/2 z-0">
+                    </div>
+
+                    <!-- Step 1 -->
+                    <div
+                        class="step-card group relative z-10 bg-surface border border-white/5 p-10 rounded-[2.5rem] hover:bg-white/5 transition-all duration-500">
+                        <div
+                            class="w-16 h-16 bg-accent/20 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-500">
+                            <i data-lucide="hand" class="w-8 h-8 text-accent"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4 text-white">1. Swipe dich durch</h3>
+                        <p class="text-white/60 leading-relaxed">
+                            Wir zeigen dir Kleidung. Swipe rechts, wenn es dir gefällt, links wenn nicht. Intuitiv und
+                            schnell.
+                        </p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div
+                        class="step-card group relative z-10 bg-surface border border-white/5 p-10 rounded-[2.5rem] hover:bg-white/5 transition-all duration-500">
+                        <div
+                            class="w-16 h-16 bg-blue-500/20 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-500">
+                            <i data-lucide="brain-circuit" class="w-8 h-8 text-blue-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4 text-white">2. KI lernt dein Profil</h3>
+                        <p class="text-white/60 leading-relaxed">
+                            Jeder Swipe verfeinert deinen persönlichen "Style Vector". Die KI versteht Materialien,
+                            Schnitte und Archetypen.
+                        </p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div
+                        class="step-card group relative z-10 bg-surface border border-white/5 p-10 rounded-[2.5rem] hover:bg-white/5 transition-all duration-500">
+                        <div
+                            class="w-16 h-16 bg-purple-500/20 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-500">
+                            <i data-lucide="sparkles" class="w-8 h-8 text-purple-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4 text-white">3. Dein kuratierter Feed</h3>
+                        <p class="text-white/60 leading-relaxed">
+                            Erhalte Empfehlungen, die wirklich passen. Entdecke neue Marken und Styles, die genau deinen
+                            Geschmack treffen.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Special Features Section -->
+        <section id="features" class="py-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="text-center mb-20">
+                    <h2 class="text-4xl md:text-5xl font-bold tracking-tight mb-4">Mehr als nur Swipen</h2>
+                    <p class="text-white/40 text-lg max-w-2xl mx-auto">Alles, was du brauchst, um deinen perfekten Style
+                        zu managen.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Feature: Favorites -->
+                    <div
+                        class="feature-card glass p-10 rounded-[2.5rem] space-y-6 hover:bg-white/10 transition-all duration-500">
+                        <div class="w-16 h-16 bg-red-500/20 rounded-2xl flex items-center justify-center">
+                            <i data-lucide="heart" class="w-8 h-8 text-red-500"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold">Lieblings-Styles speichern</h3>
+                        <p class="text-white/40 leading-relaxed">
+                            Behalte den Überblick über alles, was dir gefällt. Deine Favoriten sind nur einen Tap
+                            entfernt.
+                        </p>
+                    </div>
+
+                    <!-- Feature: Sale Alerts -->
+                    <div
+                        class="feature-card glass p-10 rounded-[2.5rem] space-y-6 hover:bg-white/10 transition-all duration-500">
+                        <div class="w-16 h-16 bg-amber-500/20 rounded-2xl flex items-center justify-center">
+                            <i data-lucide="bell" class="w-8 h-8 text-amber-500"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold">Preisalarm & Sale-Infos</h3>
+                        <p class="text-white/40 leading-relaxed">
+                            Verpasse nie wieder einen Deal. Wir benachrichtigen dich sofort, wenn deine Favoriten im
+                            Sale sind.
+                        </p>
+                    </div>
+
+                    <!-- Feature: Social Sharing -->
+                    <div
+                        class="feature-card glass p-10 rounded-[2.5rem] space-y-6 hover:bg-white/10 transition-all duration-500">
+                        <div class="w-16 h-16 bg-blue-500/20 rounded-2xl flex items-center justify-center">
+                            <i data-lucide="share-2" class="w-8 h-8 text-blue-500"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold">Mit Freunden teilen</h3>
+                        <p class="text-white/40 leading-relaxed">
+                            Hol dir eine zweite Meinung. Teile deine Fundstücke direkt mit Freunden und finde gemeinsam
+                            euren Style.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Live Demo Section -->
+        <section id="demo" class="py-24 bg-surface/30">
+            <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                <div class="space-y-8">
+                    <h2 class="text-4xl md:text-5xl font-bold tracking-tight">Probiere es aus.</h2>
+                    <p class="text-white/40 text-lg leading-relaxed">
+                        Ziehe die Karte nach rechts für "Gefällt mir" oder nach links für "Nicht mein Ding".
+                        Sieh wie schnell du deinen Style findest.
+                    </p>
+                    <ul class="space-y-4">
+                        <li class="flex items-center gap-3 text-white/60">
+                            <div class="w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                                <i data-lucide="check" class="w-4 h-4 text-emerald-500"></i>
+                            </div>
+                            Echtzeit-Feedback der KI
+                        </li>
+                        <li class="flex items-center gap-3 text-white/60">
+                            <div class="w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                                <i data-lucide="check" class="w-4 h-4 text-emerald-500"></i>
+                            </div>
+                            Lerne deinen "Style-Vector" kennen
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex justify-center">
+                    <div id="demo-card-container"
+                        class="relative w-[300px] h-[450px] cursor-grab active:cursor-grabbing">
+                        <!-- Stack of cards (placeholders) -->
+                        <div
+                            class="absolute inset-0 bg-white/5 rounded-[2rem] border border-white/10 translate-y-4 scale-95 -z-20">
+                        </div>
+                        <div
+                            class="absolute inset-0 bg-white/10 rounded-[2rem] border border-white/10 translate-y-2 scale-98 -z-10">
+                        </div>
+
+                        <!-- Top draggable card -->
+                        <div id="swipe-card"
+                            class="absolute inset-0 bg-gradient-to-br from-zinc-800 to-zinc-900 rounded-[2rem] border border-white/20 shadow-2xl overflow-hidden touch-none">
+                            <div class="h-2/3 bg-zinc-700/50 flex items-center justify-center relative overflow-hidden">
+                                <!-- Minimalist clothing illustration/icon -->
+                                <i data-lucide="shirt"
+                                    class="w-24 h-24 text-white/10 absolute -rotate-12 -right-4 -bottom-4"></i>
+                                <div class="relative z-10 text-center">
+                                    <div
+                                        class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center border border-white/10 mb-4 mx-auto">
+                                        <i data-lucide="shirt" class="w-10 h-10 text-white"></i>
+                                    </div>
+                                    <span class="text-xs font-bold uppercase tracking-widest text-white/40">Minimalist
+                                        Archetype</span>
+                                </div>
+
+                                <!-- Feedback overlays -->
+                                <div id="like-label"
+                                    class="absolute top-8 left-8 border-4 border-emerald-500 text-emerald-500 font-black text-2xl px-4 py-1 rounded-xl rotate-[-15deg] opacity-0 uppercase">
+                                    Like</div>
+                                <div id="nope-label"
+                                    class="absolute top-8 right-8 border-4 border-red-500 text-red-500 font-black text-2xl px-4 py-1 rounded-xl rotate-[15deg] opacity-0 uppercase">
+                                    Nope</div>
+                            </div>
+                            <div class="p-6">
+                                <h4 class="text-xl font-bold mb-1">Oversized Cotton Tee</h4>
+                                <p class="text-white/40 text-sm mb-4">Uniqlo U Collection</p>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-lg font-bold">19,90 €</span>
+                                    <div class="flex gap-2">
+                                        <div class="w-3 h-3 rounded-full bg-white/20"></div>
+                                        <div class="w-3 h-3 rounded-full bg-black border border-white/20"></div>
+                                        <div class="w-3 h-3 rounded-full bg-stone-400"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Technology Section -->
+        <section id="ai-tech" class="py-24 relative overflow-hidden">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full -z-10 opacity-30">
+                <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/10 blur-[150px] rounded-full"></div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                    <div class="order-2 lg:order-1">
+                        <div class="relative p-8 bg-white/5 rounded-[3rem] border border-white/10 backdrop-blur-xl">
+                            <div class="space-y-6">
+                                <div
+                                    class="flex items-start gap-4 p-6 bg-white/5 rounded-2xl border border-white/10 hover:border-accent/50 hover:bg-white/10 transition-all duration-300 group cursor-default">
+                                    <div
+                                        class="w-12 h-12 bg-accent/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                                        <i data-lucide="layers" class="w-6 h-6 text-accent"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-xl font-bold mb-2">Vector Embeddings</h4>
+                                        <p class="text-white/40 text-sm">Produkte werden in mathematische Vektoren
+                                            übersetzt, um visuelle Ähnlichkeiten präzise zu erfassen.</p>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="flex items-start gap-4 p-6 bg-white/5 rounded-2xl border border-white/10 hover:border-blue-400/50 hover:bg-white/10 transition-all duration-300 group cursor-default">
+                                    <div
+                                        class="w-12 h-12 bg-blue-400/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                                        <i data-lucide="zap" class="w-6 h-6 text-blue-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-xl font-bold mb-2">Soft Boosts</h4>
+                                        <p class="text-white/40 text-sm">Präferenzen für Materialien (Leinen, Baumwolle)
+                                            oder Marken erhalten dezente Boni im Ranking.</p>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="flex items-start gap-4 p-6 bg-white/5 rounded-2xl border border-white/10 hover:border-purple-400/50 hover:bg-white/10 transition-all duration-300 group cursor-default">
+                                    <div
+                                        class="w-12 h-12 bg-purple-400/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                                        <i data-lucide="palette" class="w-6 h-6 text-purple-400"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-xl font-bold mb-2">Style Archetypes</h4>
+                                        <p class="text-white/40 text-sm">Egal ob Streetwear, Minimalist oder Vintage –
+                                            die KI erkennt deinen ästhetischen Kern.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="order-1 lg:order-2 space-y-8">
+                        <div
+                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-400 uppercase tracking-widest">
+                            Behind the Scenes
+                        </div>
+                        <h2 class="text-4xl md:text-5xl font-bold tracking-tight">Die Intelligenz hinter deinem Style.
+                        </h2>
+                        <p class="text-white/40 text-lg leading-relaxed">
+                            SwipeFit nutzt modernste CLIP-Modelle und Vector-Similarity-Algorithmen, um nicht nur zu
+                            sehen, was du magst, sondern zu verstehen, *warum* du es magst.
+                        </p>
+                        <div class="pt-4">
+                            <div class="flex items-center gap-4 mb-2">
+                                <span class="text-sm font-bold">Lern-Präzision</span>
+                                <!--   <span class="text-xs text-accent">98.4%</span>-->
+                            </div>
+                            <div class="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+                                <div class="w-[95%] h-full bg-gradient-to-r from-accent to-blue-400 rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="py-24">
+            <div class="max-w-7xl mx-auto px-6">
+                <div
+                    class="relative p-12 md:p-20 bg-gradient-to-br from-accent to-blue-700 rounded-[3rem] overflow-hidden text-center space-y-8">
+                    <div
+                        class="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10">
+                    </div>
+                    <h2 class="text-4xl md:text-6xl font-black tracking-tighter relative z-10">Bereit für dein <br>
+                        Style-Upgrade?</h2>
+                    <p class="text-white/80 text-lg md:text-xl max-w-2xl mx-auto relative z-10">
+                        Lade SwipeFit jetzt herunter und entdecke Mode, die wie für dich gemacht ist. Exklusiv für iOS.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center relative z-10">
+                        <button
+                            class="px-10 py-5 bg-white text-dark rounded-2xl font-bold text-lg hover:scale-105 transition-transform">
+                            App Store (Coming Soon)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="py-12 border-t border-white/5">
+            <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
+                <div class="flex items-center gap-3">
+                    <img src="logo.png" alt="SwipeFit Logo" class="h-8 w-auto">
+                    <span class="text-lg font-bold tracking-tighter">SwipeFit</span>
+                </div>
+                <div class="flex gap-8 text-sm text-white/40">
+                    <a href="#" class="hover:text-white transition-colors">Datenschutz</a>
+                    <a href="#" class="hover:text-white transition-colors">Impressum</a>
+                    <a href="#" class="hover:text-white transition-colors">Kontakt</a>
+                </div>
+                <div class="text-sm text-white/20">
+                    &copy; 2026 SwipeFit. Alle Rechte vorbehalten.
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

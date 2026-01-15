@@ -20,13 +20,14 @@ pip install -r requirements.txt
 python run_kaggle_pipeline.py
 ```
 
-Dies führt automatisch alle 6 Schritte aus:
+Dies führt automatisch alle 7 Schritte aus:
 1. Transformation der Kaggle JSON-Dateien
 2. Datenbereinigung (Notebook: `sortDataKaggle.ipynb`)
 3. Generierung von Text-Embeddings
 4. Generierung von Image-Embeddings (optional)
 5. Fusion von Text- und Image-Embeddings
-6. Erstellung der finalen `products.json`
+6. Generierung von Archetype Scores (CLIP Zero-Shot Classification)
+7. Erstellung der finalen `products.json`
 
 ### Einzelne Schritte
 
@@ -58,7 +59,7 @@ Verwende `--no-url-check` um die Prüfung zu deaktivieren (z.B. für schnelleres
 #### 2. Pipeline-Optionen
 
 ```bash
-python run_kaggle_pipeline.py --start-at 2  # Startet bei Schritt 2 (1-6 möglich)
+python run_kaggle_pipeline.py --start-at 2  # Startet bei Schritt 2 (1-7 möglich)
 python run_kaggle_pipeline.py --skip-image-embeddings  # Überspringt Image-Embeddings (Schritt 4)
 python run_kaggle_pipeline.py --max-files 100  # Verarbeitet nur die ersten 100 JSON-Dateien (nützlich zum Testen)
 python run_kaggle_pipeline.py --max-files 100 --random  # Wählt 100 Dateien zufällig aus
@@ -70,7 +71,8 @@ python run_kaggle_pipeline.py --max-files 100 --random  # Wählt 100 Dateien zuf
 - **Schritt 3**: Text-Embeddings generieren (`getData/scripts/generate_embeddings.py`)
 - **Schritt 4**: Image-Embeddings generieren (`getData/scripts/generate_image_embeddings.py`, optional)
 - **Schritt 5**: Fusion von Text- und Image-Embeddings
-- **Schritt 6**: Erstellung der finalen `products.json`
+- **Schritt 6**: Archetype Scores generieren (`getData/scripts/generate_archetype_scores.py`)
+- **Schritt 7**: Erstellung der finalen `products.json`
 
 **Hinweis:** Die Pipeline nutzt Scripts aus dem `getData/scripts/` Verzeichnis für die Embedding-Generierung.
 
@@ -92,7 +94,7 @@ Zusätzliche Felder:
 
 ## Datenaufbereitung (Data Preparation)
 
-Die Pipeline durchläuft 6 Schritte, um die rohen Kaggle-Daten in das finale App-Format zu transformieren:
+Die Pipeline durchläuft 7 Schritte, um die rohen Kaggle-Daten in das finale App-Format zu transformieren:
 
 ### Schritt 1: Transformation (`transform_kaggle_data.py`)
 
@@ -176,9 +178,26 @@ Die Pipeline durchläuft 6 Schritte, um die rohen Kaggle-Daten in das finale App
 - Fokussiert auf ästhetische/Stil-Aspekte für bessere Stil-basierte Empfehlungen
 - Kombiniert semantische (Text), stilistische (Style) und visuelle (Image) Informationen
 
-### Schritt 6: Finale Ausgabe
+### Schritt 6: Archetype Scores generieren (`getData/scripts/generate_archetype_scores.py`)
 
-**Input:** `data/kaggle_fused_embeddings.json`
+**Input:** `data/kaggle_cleaned_with_all_embeddings.json` (oder `kaggle_fused_embeddings.json` als Fallback)
+
+**Prozess:**
+- Verwendet **CLIP Zero-Shot Classification** zur Generierung von Archetype Scores
+- Für jedes Produkt werden Ähnlichkeiten zu 8 definierten Archetypes berechnet:
+  - `streetwear`, `goth`, `casual_minimalist`, `vintage_retro`, `sport_performance`, `elegant_formal`, `bohemian`, `preppy`
+- **Ensemble-Methode**: Jeder Archetype wird durch mehrere Prompt-Varianten repräsentiert (siehe `archetypes_config.json`)
+- **Embedding-Quelle**: Verwendet Image-Embedding (80%) + Text-Embedding (20%) für Stil-Erkennung, mit Fallback auf Hybrid-Embedding
+- **Temperature Scaling**: Anwendung von Temperature Scaling (default: 0.01) + Softmax-Normalisierung zur Verstärkung von Unterschieden
+- **Sparse Storage**: Nur Top 3 Scores oder Scores > 0.1 werden gespeichert (Platzersparnis)
+
+**Output:** `data/kaggle_with_archetype_scores.json` (enthält `archetype_scores` Feld pro Produkt)
+
+**Zweck:** Ermöglicht stilbasierte Empfehlungen über Kategorien hinweg (z.B. Streetwear-T-Shirt wird mit Streetwear-Jacke empfohlen, auch wenn Kategorien unterschiedlich sind).
+
+### Schritt 7: Finale Ausgabe
+
+**Input:** `data/kaggle_with_archetype_scores.json`
 
 **Prozess:**
 - Kopiert die Datei nach `products.json` im `getDataKaggle` Verzeichnis
@@ -303,3 +322,39 @@ Das finale `embedding` Feld im Output ist ein **Multi-Modal Hybrid-Embedding**, 
 **Dimension:** 512 (wie die einzelnen Embeddings)
 **Normalisierung:** L2-normalisiert (Einheitsvektor)
 
+## Archetype Scores
+
+### Was sind Archetype Scores?
+
+Archetype Scores sind stilbasierte Klassifikationen, die jedem Produkt zugeordnet werden. Sie ermöglichen es dem Empfehlungsalgorithmus, Produkte über Kategorien hinweg zu empfehlen, wenn sie den gleichen Stil haben (z.B. Streetwear-T-Shirt mit Streetwear-Jacke).
+
+### Verfügbare Archetypes
+
+Die Pipeline generiert Scores für 8 definierte Archetypes (siehe `archetypes_config.json`):
+
+1. **streetwear**: Urban, trendy, oversized, hypebeast style
+2. **goth**: Dark aesthetic, gothic style, alternative fashion
+3. **casual_minimalist**: Simple, clean, basic casual wear
+4. **vintage_retro**: Retro style, vintage aesthetic, classic
+5. **sport_performance**: Athletic, sporty, activewear
+6. **elegant_formal**: Sophisticated, business attire, professional
+7. **bohemian**: Boho chic, free-spirited, boho aesthetic
+8. **preppy**: Classic preppy style, preppy casual wear
+
+### Wie werden Archetype Scores generiert?
+
+1. **Ensemble-Prompts**: Jeder Archetype wird durch mehrere Prompt-Varianten repräsentiert (z.B. "streetwear fashion clothing", "urban aesthetic outfit", etc.)
+2. **CLIP Zero-Shot Classification**: Für jedes Produkt wird die Cosine Similarity zu allen Archetype-Anchor-Vektoren berechnet
+3. **Multi-Modal Input**: Verwendet Image-Embedding (80%) + Text-Embedding (20%) für bessere Stil-Erkennung
+4. **Temperature Scaling**: Anwendung von Temperature Scaling (0.01) + Softmax zur Verstärkung von Unterschieden
+5. **Sparse Storage**: Nur Top 3 Scores oder Scores > 0.1 werden gespeichert
+
+### Verwendung im Empfehlungsalgorithmus
+
+Die Archetype Scores werden im `RecommendationService` verwendet, um einen **Archetype Boost** zu berechnen:
+
+- Wenn ein Nutzer viele Produkte mit einem bestimmten Archetype liked, wird dieser Archetype in den User-Präferenzen gespeichert
+- Produkte mit hohen Scores für diesen Archetype erhalten einen Boost im Ranking
+- Dies ermöglicht stilbasierte Empfehlungen über Kategorien hinweg
+
+Siehe [ALGO_README.md](../ALGO_README.md) für Details zum Empfehlungsalgorithmus.

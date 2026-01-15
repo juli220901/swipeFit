@@ -302,3 +302,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     generate_archetype_scores(args.input_file, args.output_file, args.config_file, args.temperature)
 
+
+

@@ -205,19 +205,41 @@ extension RecommendationService {
         let poolC = (tierB_Limit < sortedItems.count) ? Array(sortedItems.suffix(from: tierB_Limit)) : []
         
         var bucket: [Product] = []
+        var subcategoryCounts: [String: Int] = [:] // Track items per subcategory
+        let maxItemsPerSubcategory = 4
         
-        // Select items (Target: 6, 3, 1)
-        // We use shuffled prefix to pick random items from each tier
-        bucket.append(contentsOf: poolA.shuffled().prefix(6))
-        bucket.append(contentsOf: poolB.shuffled().prefix(3))
-        bucket.append(contentsOf: poolC.shuffled().prefix(1))
+        // Helper function to select items with subcategory limit
+        func selectItemsWithLimit(from pool: [Product], targetCount: Int, currentBucket: inout [Product], subcategoryCounts: inout [String: Int]) {
+            let shuffledPool = pool.shuffled()
+            var selected = 0
+            
+            for item in shuffledPool {
+                if selected >= targetCount { break }
+                if currentBucket.contains(where: { $0.id == item.id }) { continue }
+                
+                let subcategory = item.originalCategory
+                let currentCount = subcategoryCounts[subcategory] ?? 0
+                
+                // Only add if we haven't reached the limit for this subcategory
+                if currentCount < maxItemsPerSubcategory {
+                    currentBucket.append(item)
+                    subcategoryCounts[subcategory] = currentCount + 1
+                    selected += 1
+                }
+            }
+        }
         
-        // Fill remaining slots if pools were empty/small
+        // Select items from each tier (Target: 6, 3, 1) with subcategory limit
+        selectItemsWithLimit(from: poolA, targetCount: 6, currentBucket: &bucket, subcategoryCounts: &subcategoryCounts)
+        selectItemsWithLimit(from: poolB, targetCount: 3, currentBucket: &bucket, subcategoryCounts: &subcategoryCounts)
+        selectItemsWithLimit(from: poolC, targetCount: 1, currentBucket: &bucket, subcategoryCounts: &subcategoryCounts)
+        
+        // Fill remaining slots if pools were empty/small, still respecting subcategory limit
         let remainingNeeded = bucketSize - bucket.count
         if remainingNeeded > 0 {
-             let currentIds = Set(bucket.map { $0.id })
-             let leftovers = sortedItems.filter { !currentIds.contains($0.id) }
-             bucket.append(contentsOf: leftovers.prefix(remainingNeeded))
+            let currentIds = Set(bucket.map { $0.id })
+            let leftovers = sortedItems.filter { !currentIds.contains($0.id) }
+            selectItemsWithLimit(from: leftovers, targetCount: remainingNeeded, currentBucket: &bucket, subcategoryCounts: &subcategoryCounts)
         }
         
         // 5. Final Shuffle

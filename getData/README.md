@@ -93,9 +93,12 @@ Generates semantic vectors for the product images (if downloaded or linked).
 | Script | Purpose | Key Dependencies |
 |--------|---------|------------------|
 | `run_pipeline.py` | Master Script | None (Orchestrator) |
+| `getLinks.py` | URL Collection | Selenium |
 | `extractData.py` | Scraping | Selenium, BeautifulSoup, LangChain |
 | `sortData.ipynb` | Cleaning | Pandas, Jupyter |
 | `generate_descriptions.py` | Copywriting | Ollama, Requests |
 | `process_data_to_json.py` | Formatting | JSON, Pandas |
 | `generate_embeddings.py` | Text Vectorization | PyTorch, Transformers (HuggingFace) |
 | `generate_image_embeddings.py` | Image Vectorization | PyTorch, PIL, Requests |
+| `generate_archetype_scores.py` | Archetype Classification | PyTorch, Transformers (HuggingFace), CLIP |
+| `generate_local_data.py` | Local Data Generation | - |
