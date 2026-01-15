@@ -26,6 +26,10 @@ body {
     width: 8px;
 }
 
+html {
+    scroll-padding-top: 100px;
+}
+
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }
