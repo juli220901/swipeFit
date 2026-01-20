@@ -15,7 +15,9 @@ class FeedViewModel: ObservableObject {
     @Published var selectedGenders: Set<String> = [] { didSet { 
         applyFilters() 
         // Sync gender change remotely
-        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
+        if let userId = AuthManager.shared.currentUser?.uid {
+            Task { await UserManager.shared.updateGender(userId: userId, gender: Array(selectedGenders)) }
+        }
     } }
     
     // Independent filters for Favorites View
@@ -24,6 +26,10 @@ class FeedViewModel: ObservableObject {
     @Published var favSelectedGenders: Set<String> = []
     
     @Published var groups: [FavoriteGroup] = []
+    
+    // Deletion State
+    @Published var showReauthDialog = false
+    @Published var reauthPassword = ""
     
     // MARK: - Recommendation State
     @Published var userEmbedding: [Double] = []
@@ -95,12 +101,13 @@ class FeedViewModel: ObservableObject {
         isLoading = true
         
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
             // Load from DataService (JSON Bundle) instead of huge static struct
             let rawItems = DataService.shared.loadProducts()
             let products = rawItems.map { Product(from: $0) }
             
-            // Load favorites
-            let savedFavorites = UserDefaults.standard.stringArray(forKey: self?.favoritesKey ?? "") ?? []
+            // Load favorites from local storage (will be overwritten by cloud sync if logged in)
+            let savedFavorites = UserDefaults.standard.stringArray(forKey: self.favoritesKey) ?? []
             
             var processedProducts = products
             for i in 0..<processedProducts.count {
@@ -111,10 +118,8 @@ class FeedViewModel: ObservableObject {
             
             DispatchQueue.main.async {
                 // Shuffle once for static random order, but no adaptive sorting later
-                self?.allItems = processedProducts.shuffled()
-                self?.applyFilters() // This initializes itemPool and fills feed
-                // isLoading will be set to false inside refillFeed's completion if needed, 
-                // or we can keep it here but we need to ensure items are actually being fetched.
+                self.allItems = processedProducts.shuffled()
+                self.applyFilters() // This initializes itemPool and fills feed
             }
         }
     }
@@ -251,14 +256,22 @@ class FeedViewModel: ObservableObject {
             let effectivelySeenIds = self.seenItemIds.union(currentQueueIds).union(favoriteIds)
             
             // Generate Bucket
-            let newBucket = RecommendationService.shared.generateBucket(
-                userProfile: self.userEmbedding,
-                allItems: self.itemPool, // Use filtered candidates
-                preferences: self.preferences,
-                excludedIds: self.excludedItemIds,
-                seenIds: effectivelySeenIds,
-                bucketSize: 10
-            )
+            let newBucket: [Product]
+            
+            if self.preferences.isAlgorithmConsentGiven {
+                newBucket = RecommendationService.shared.generateBucket(
+                    userProfile: self.userEmbedding,
+                    allItems: self.itemPool, // Use filtered candidates
+                    preferences: self.preferences,
+                    excludedIds: self.excludedItemIds,
+                    seenIds: effectivelySeenIds,
+                    bucketSize: 10
+                )
+            } else {
+                // If no consent, return a random shuffle from the filtered pool
+                let candidates = self.itemPool.filter { !self.excludedItemIds.contains($0.id) && !effectivelySeenIds.contains($0.id) }
+                newBucket = Array(candidates.shuffled().prefix(10))
+            }
             
             DispatchQueue.main.async {
                 // Append unique items
@@ -289,6 +302,9 @@ class FeedViewModel: ObservableObject {
     // MARK: - Attribute Learning
     
     private func updateAttributePreferences(item: Product, weight: Double) {
+        // Only learn if consent is given
+        guard preferences.isAlgorithmConsentGiven else { return }
+        
         // Only learn from significant interactions (positive or negative)
         guard abs(weight) > 0.1 else { return }
         
@@ -366,6 +382,9 @@ class FeedViewModel: ObservableObject {
             if allItems[index].isFavorite {
                 allItems[index].isFavorite = false
                 saveFavorites()
+                if let userId = AuthManager.shared.currentUser?.uid {
+                    Task { await UserManager.shared.removeFavorite(userId: userId, productId: item.id) }
+                }
             }
         }
         
@@ -374,6 +393,7 @@ class FeedViewModel: ObservableObject {
         
         saveUserProfile()
         favoritesUpdateID = UUID() // Refresh UI if needed
+        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
     }
     
     /// Unified handler for Swipe Interactions
@@ -398,17 +418,12 @@ class FeedViewModel: ObservableObject {
         debugLastAction = "\(actionStr) (w: \(weight))"
         
         // 4. Update User Profile (Module 4)
-        if !item.embedding.isEmpty {
-            // let oldMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
-            
+        if !item.embedding.isEmpty && preferences.isAlgorithmConsentGiven {
             userEmbedding = RecommendationService.shared.updateUserProfile(
                 userVector: userEmbedding,
                 itemVector: item.embedding,
                 weight: weight
             )
-            
-            // let newMagnitude = userEmbedding.reduce(0) { $0 + $1 * $1 }
-            // print("🧠 ALGO: Profile Updated. Mag: \(String(format: "%.2f", oldMagnitude)) -> \(String(format: "%.2f", newMagnitude))")
         }
         
         // 4b. Update Attribute Preferences (Soft Boosts)
@@ -422,6 +437,9 @@ class FeedViewModel: ObservableObject {
             if let index = allItems.firstIndex(where: { $0.id == item.id }) {
                 allItems[index].isFavorite = true
                 saveFavorites()
+                if let userId = AuthManager.shared.currentUser?.uid {
+                    Task { await UserManager.shared.addFavorite(userId: userId, productId: item.id, source: "swipe") }
+                }
             }
         } else {
             // Dislike Logic (Module 5 Exclusion)
@@ -464,21 +482,35 @@ class FeedViewModel: ObservableObject {
     }
     
     func toggleFavorite(item: Product) {
+        let isNowFavorite: Bool
         if let index = allItems.firstIndex(where: { $0.id == item.id }) {
             allItems[index].isFavorite.toggle()
-            if allItems[index].isFavorite {
+            isNowFavorite = allItems[index].isFavorite
+            if isNowFavorite {
                 recordInteraction(item: item, type: .like)
             }
+        } else {
+            return
         }
+        
         if let index = items.firstIndex(where: { $0.id == item.id }) {
-            items[index].isFavorite.toggle()
+            items[index].isFavorite = isNowFavorite
         }
+        
         saveFavorites()
         favoritesUpdateID = UUID()
         objectWillChange.send()
         
         // REMOTE SYNC
-        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
+        if let userId = AuthManager.shared.currentUser?.uid {
+            Task {
+                if isNowFavorite {
+                    await UserManager.shared.addFavorite(userId: userId, productId: item.id, source: "manual")
+                } else {
+                    await UserManager.shared.removeFavorite(userId: userId, productId: item.id)
+                }
+            }
+        }
     }
     
     private func saveFavorites() {
@@ -541,10 +573,6 @@ class FeedViewModel: ObservableObject {
         
         clearFiltersExceptGender()
         loadData()
-        
-        // We probably DON'T want to wipe the remote DB on reset unless explicitly requested
-        // Or we treat reset as local session reset only?
-        // For now, let's keep it local.
     }
     
     // MARK: - Group Logic
@@ -597,49 +625,52 @@ class FeedViewModel: ObservableObject {
     
     private func fetchRemoteUserData(userId: String) async {
         do {
-            let user = try await UserManager.shared.fetchUser(userId: userId)
+            let (_, _, profile, favorites) = try await UserManager.shared.fetchFullUserData(userId: userId)
             
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
                 
-                // Merge or Overwrite? Overwrite local with cloud source of truth.
-                self.userEmbedding = user.userVector
-                self.preferences = user.preferences
-                self.seenItemIds = Set(user.seenItemIds)
-                self.excludedItemIds = Set(user.excludedItemIds)
-                self.selectedGenders = Set(user.gender) // Sync gender
-                self.groups = user.groups // Sync groups
+                // Overwrite local with cloud source of truth.
+                self.userEmbedding = profile.userVector
+                self.preferences = profile.preferences
+                self.seenItemIds = Set(profile.seenItemIds)
+                self.excludedItemIds = Set(profile.excludedItemIds)
+                self.selectedGenders = Set(profile.gender)
+                self.groups = profile.groups
                 
                 // Sync Favorites
-                let remoteFavs = Set(user.favorites)
+                let remoteFavIds = Set(favorites.map { $0.id })
                 
                 // Update local model
                 for i in 0..<self.allItems.count {
-                    if remoteFavs.contains(self.allItems[i].id) {
-                        self.allItems[i].isFavorite = true
-                    } else {
-                        self.allItems[i].isFavorite = false
-                    }
+                    self.allItems[i].isFavorite = remoteFavIds.contains(self.allItems[i].id)
                 }
                 
-                // Save locally to persistence to be safe
+                // Save locally to persistence
                 self.saveUserProfile()
                 self.savePreferences()
                 self.saveFavorites()
                 self.saveGroups()
                 
-                print("☁️ Cloud Sync: Loaded user data for \(user.email)")
+                print("☁️ Cloud Sync: Loaded user data for profile \(UserManager.shared.getProfileId(userId: userId))")
                 self.objectWillChange.send()
             }
         } catch {
             print("☁️ Cloud Sync Error or New User: \(error.localizedDescription)")
-            // If new user, we might want to create the record now or wait for first save.
             if (error as NSError).code == 404 {
-                // New User: Create Initial Record
+                // New User: Create Initial 3-Tier Record
                 if let email = AuthManager.shared.currentUser?.email {
-                    let newUser = DBUser(email: email)
-                    try? await UserManager.shared.saveUser(user: newUser, userId: userId)
-                    print("☁️ Cloud Sync: Created new user record")
+                    let authUser = DBAuthUser(email: email)
+                    let profile = DBProfile(
+                        gender: Array(self.selectedGenders),
+                        isAlgorithmConsentGiven: self.preferences.isAlgorithmConsentGiven
+                    )
+                    do {
+                        try await UserManager.shared.saveFullUser(userId: userId, authUser: authUser, profile: profile)
+                        print("☁️ Cloud Sync: Created new 3-tier user record")
+                    } catch {
+                        print("❌ Cloud Sync Error (Creation): \(error.localizedDescription)")
+                    }
                 }
             }
         }
@@ -656,39 +687,126 @@ class FeedViewModel: ObservableObject {
         guard let userId = userId else { return }
         
         Task {
-            // Update all relevant fields
-            // In a production app, we would optimize to update only changed fields.
-            // UserManager already has granular methods.
-            
-            await UserManager.shared.updateUserVector(userId: userId, vector: self.userEmbedding)
-            await UserManager.shared.updatePreferences(userId: userId, preferences: self.preferences)
-            await UserManager.shared.updateFavorites(userId: userId, favorites: self.allItems.filter { $0.isFavorite }.map { $0.id })
-            await UserManager.shared.updateGender(userId: userId, gender: Array(self.selectedGenders))
-            await UserManager.shared.updateGroups(userId: userId, groups: self.groups)
-            
-            // For Sets, we can just send the full array if the list isn't massive, 
-            // OR use arrayUnion if we only added. Since we might have removed (undo), sending full list is safer for now.
-            // But UserManager addToExcluded uses arrayUnion. 
-            // Let's create a full sync method in UserManager or just use set/update with full arrays for consistency.
-            // For MVP, full update of lists is acceptable if lists < 1000 items.
-            
-            // To be robust with the "Undo" logic, we should probably set the array rather than union.
-            // The UserManager methods I wrote (addTo...) use Union. 
-            // Let's rely on saveUser which sets/merges the whole object for now to ensure consistency.
-            
-            let user = DBUser(
-                email: AuthManager.shared.currentUser?.email ?? "",
+            // Robust Full Sync (Safe for MVP)
+            let authUser = DBAuthUser(email: AuthManager.shared.currentUser?.email ?? "")
+            let profile = DBProfile(
                 preferences: self.preferences,
                 userVector: self.userEmbedding,
                 excludedItemIds: Array(self.excludedItemIds),
                 seenItemIds: Array(self.seenItemIds),
-                favorites: self.allItems.filter { $0.isFavorite }.map { $0.id },
                 gender: Array(self.selectedGenders),
-                groups: self.groups
+                groups: self.groups,
+                isAlgorithmConsentGiven: self.preferences.isAlgorithmConsentGiven
             )
             
-            try? await UserManager.shared.saveUser(user: user, userId: userId)
-            // print("☁️ Cloud Sync: Saved state")
+            do {
+                try await UserManager.shared.saveFullUser(userId: userId, authUser: authUser, profile: profile)
+                print("☁️ Cloud Sync: Successfully saved state for profile \(UserManager.shared.getProfileId(userId: userId))")
+            } catch {
+                print("❌ Cloud Sync Error: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    func toggleAlgorithmConsent(to newValue: Bool) {
+        preferences.isAlgorithmConsentGiven = newValue
+        savePreferences()
+        
+        // Sync the change to the cloud
+        syncRemoteData(userId: AuthManager.shared.currentUser?.uid)
+        
+        if !newValue {
+            // Stop personalization immediately by clearing the queue
+            // (The data remains, but the algo won't use it or update it anymore)
+            items.removeAll()
+            checkAndRefill()
+        }
+    }
+    
+    /// DSGVO Compliance: Clears all personalized profiling data (vectors, weights, history, likes)
+    func clearProfilingData() {
+        print("🗑️ DSGVO: Permanent deletion of all profiling data and likes...")
+        
+        if let userId = AuthManager.shared.currentUser?.uid {
+            Task {
+                do {
+                    // 1. Remote Wipe (Vectors, Weights, History, Favorites Subcollection)
+                    try await UserManager.shared.resetProfileAndFavorites(userId: userId)
+                    
+                    await MainActor.run {
+                        // 2. Local State Wipe
+                        self.userEmbedding = []
+                        self.excludedItemIds.removeAll()
+                        self.seenItemIds.removeAll()
+                        
+                        // Reset all preferences (weights) but keep the current toggle state if they want to keep using it
+                        let currentConsent = self.preferences.isAlgorithmConsentGiven
+                        self.preferences = UserPreferences()
+                        self.preferences.isAlgorithmConsentGiven = currentConsent
+                        
+                        // Reset items favorite status locally
+                        for i in 0..<self.allItems.count {
+                            self.allItems[i].isFavorite = false
+                        }
+                        
+                        // 3. Persistent Wipe
+                        self.saveUserProfile()
+                        self.savePreferences()
+                        self.saveFavorites()
+                        
+                        // 4. UI Refresh
+                        self.items.removeAll()
+                        self.favoritesUpdateID = UUID()
+                        self.objectWillChange.send()
+                        self.checkAndRefill()
+                        
+                        print("✅ DSGVO: Deletion complete.")
+                    }
+                } catch {
+                    print("❌ DSGVO: Deletion failed: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    /// Permanent Deletion of the entire account and all associated data
+    func deleteAccount(password: String? = nil) {
+        guard let userId = AuthManager.shared.currentUser?.uid else { return }
+        
+        print("🚨 DSGVO: Permanent Account Deletion initiated for \(userId)...")
+        
+        Task {
+            do {
+                // If a password was provided, try re-authenticating first
+                if let password = password {
+                    try await AuthManager.shared.reauthenticate(password: password)
+                }
+
+                // 1. Wipe Firestore Data (All 3 collections + Favorites)
+                try await UserManager.shared.deleteEntireUserData(userId: userId)
+                
+                // 2. Delete Firebase Auth User
+                try await AuthManager.shared.deleteAccount()
+                
+                await MainActor.run {
+                    // 3. Reset Local State
+                    self.resetAlgorithm()
+                    self.showReauthDialog = false
+                    self.reauthPassword = ""
+                    print("✅ DSGVO: Account and data permanently deleted.")
+                }
+            } catch {
+                let nsError = error as NSError
+                // Handle "Recent Login Required" (Firebase Auth Error Code: 17014)
+                if nsError.localizedDescription.contains("recent authentication") {
+                    print("⚠️ DSGVO: Re-Authentication required. Showing password prompt.")
+                    await MainActor.run {
+                        self.showReauthDialog = true
+                    }
+                } else {
+                    print("❌ DSGVO: Account deletion failed: \(error.localizedDescription)")
+                }
+            }
         }
     }
     

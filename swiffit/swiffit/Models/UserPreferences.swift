@@ -1,6 +1,7 @@
 import Foundation
 
 struct UserPreferences: Codable {
+    var isAlgorithmConsentGiven: Bool = false
     var categoryWeights: [String: Double] = [:]
     var brandWeights: [String: Double] = [:]
     var colorWeights: [String: Double] = [:]

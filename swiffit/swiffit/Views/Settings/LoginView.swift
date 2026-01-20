@@ -9,6 +9,7 @@ struct LoginView: View {
     @State private var password = ""
     @State private var isSignUp = false
     @State private var errorMessage: String?
+    @State private var algorithmConsent = false
     
     var body: some View {
         VStack(spacing: 20) {
@@ -27,6 +28,22 @@ struct LoginView: View {
                 SecureField("Password", text: $password)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
                     .textContentType(isSignUp ? .newPassword : .password)
+                
+                if isSignUp {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle(isOn: $algorithmConsent) {
+                            Text("Personalisierung aktivieren")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                        }
+                        .toggleStyle(SwitchToggleStyle(tint: .blue))
+                        
+                        Text("Durch die Aktivierung erlaubst du uns, deine Interaktionen (Swipes & Favoriten) lokal zu analysieren, um ein Stilprofil (Vektor) für personalisierte Empfehlungen zu erstellen. Du kannst dies jederzeit in den Einstellungen widerrufen.")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding(.top, 5)
+                }
             }
             .padding(.horizontal)
             
@@ -100,6 +117,13 @@ struct LoginView: View {
     private func handleEmailAuth() async {
         do {
             if isSignUp {
+                // Save algorithm consent to UserDefaults so FeedViewModel can pick it up
+                var initialPreferences = UserPreferences()
+                initialPreferences.isAlgorithmConsentGiven = algorithmConsent
+                if let encoded = try? JSONEncoder().encode(initialPreferences) {
+                    UserDefaults.standard.set(encoded, forKey: "user_preferences_v2")
+                }
+                
                 _ = try await authManager.signUp(email: email, password: password)
             } else {
                 _ = try await authManager.signIn(email: email, password: password)

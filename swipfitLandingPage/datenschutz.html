@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datenschutzerklärung | SwipeFit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#ffffff',
+                        accent: '#3b82f6',
+                        dark: '#0a0a0a',
+                        surface: '#171717',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+    </style>
+</head>
+
+<body class="bg-dark text-white font-sans selection:bg-accent selection:text-white overflow-x-hidden">
+
+    <!-- Header / Nav -->
+    <nav class="fixed top-0 w-full z-50 transition-all duration-300 border-b border-white/5 bg-dark/80 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="index.html" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
+                <img src="logo.png" alt="SwipeFit Logo" class="h-10 w-auto">
+                <span class="text-xl font-bold tracking-tighter">SwipeFit</span>
+            </a>
+            <a href="index.html" class="text-sm font-medium text-white/70 hover:text-white transition-colors flex items-center gap-2">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Zurück zur Startseite
+            </a>
+        </div>
+    </nav>
+
+    <main class="pt-32 pb-24 relative overflow-hidden">
+        <!-- Background effects -->
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10">
+            <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-accent/10 blur-[120px] rounded-full"></div>
+            <div class="absolute bottom-[10%] right-[-5%] w-[30%] h-[30%] bg-blue-500/5 blur-[100px] rounded-full"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-6">
+            <div class="glass rounded-[2.5rem] p-8 md:p-16 space-y-12 relative overflow-hidden">
+                <section>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-accent uppercase tracking-widest mb-6">
+                        Rechtliches
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-extrabold tracking-tighter mb-4">Datenschutzerklärung</h1>
+                    <p class="text-white/40">Stand: 20. Januar 2026</p>
+                </section>
+
+                <div class="space-y-10 text-white/70 leading-relaxed">
+                    
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">1. Verantwortlicher</h2>
+                        <p>Verantwortlich für die Datenverarbeitung in der App <strong>SwipeFit</strong> ist:</p>
+                        <div class="bg-white/5 p-6 rounded-2xl border border-white/10">
+                            <p class="font-semibold text-white">Julius Großmann</p>
+                            <p>[Straße und Hausnummer]</p>
+                            <p>[PLZ Ort], Deutschland</p>
+                            <p class="mt-2">E-Mail: <a href="mailto:support@swipefit.tech" class="text-accent hover:underline">support@swipefit.tech</a></p>
+                        </div>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">2. Allgemeines zur Datenverarbeitung</h2>
+                        <p>Der Schutz deiner personenbezogenen Daten ist uns wichtig. Wir verarbeiten personenbezogene Daten ausschließlich im Rahmen der gesetzlichen Vorgaben der Datenschutz-Grundverordnung (DSGVO) und anderer anwendbarer Datenschutzgesetze.</p>
+                        <p class="bg-accent/10 p-5 rounded-2xl border border-accent/20 italic text-white flex gap-3 items-center">
+                            <i data-lucide="info" class="w-6 h-6 text-accent shrink-0"></i>
+                            <span>Grundsatz: <strong>So wenige Daten wie möglich, nur so viele wie nötig.</strong></span>
+                        </p>
+                    </section>
+
+                    <section class="space-y-6">
+                        <h2 class="text-2xl font-bold text-white">3. Welche Daten wir verarbeiten</h2>
+                        
+                        <div class="space-y-6">
+                            <div class="bg-white/5 p-6 rounded-2xl border border-white/10">
+                                <h3 class="text-xl font-bold text-white mb-3 flex items-center gap-2">
+                                    <i data-lucide="user" class="w-5 h-5 text-accent"></i> 3.1 Kontodaten
+                                </h3>
+                                <p class="mb-3">Bei der Erstellung eines Nutzerkontos verarbeiten wir folgende Daten:</p>
+                                <ul class="list-disc pl-6 space-y-1">
+                                    <li>E-Mail-Adresse</li>
+                                    <li>Name (optional, falls angegeben)</li>
+                                    <li>interne Nutzer-ID (technische Kennung)</li>
+                                </ul>
+                                <p class="mt-4 text-sm text-white/40 italic">Diese Daten sind erforderlich, um dein Konto bereitzustellen und zu verwalten.</p>
+                            </div>
+
+                            <div class="bg-white/5 p-6 rounded-2xl border border-white/10">
+                                <h3 class="text-xl font-bold text-white mb-3 flex items-center gap-2">
+                                    <i data-lucide="mouse-pointer-click" class="w-5 h-5 text-accent"></i> 3.2 Nutzungs- und Profildaten (Swipe & Personalisierung)
+                                </h3>
+                                <p class="mb-3">Wenn du das Swipe-Feature nutzt, verarbeiten wir:</p>
+                                <ul class="list-disc pl-6 space-y-1">
+                                    <li>Likes und Dislikes (Swipe-Entscheidungen)</li>
+                                    <li>gespeicherte Favoriten / Wunschliste</li>
+                                    <li>ein persönliches <strong>Stil-/Interessenprofil</strong> in Form eines Zahlenvektors („Style Vector“), der aus deinem Verhalten abgeleitet wird</li>
+                                </ul>
+                                <p class="mt-4 text-sm text-white/40 italic">Der Style Vector besteht aus abstrakten Zahlenwerten, ist jedoch über eine interne Nutzer-ID deinem Konto zugeordnet und gilt daher als personenbezogenes Datum.</p>
+                            </div>
+
+                            <div class="bg-white/5 p-6 rounded-2xl border border-white/10">
+                                <h3 class="text-xl font-bold text-white mb-3 flex items-center gap-2">
+                                    <i data-lucide="cpu" class="w-5 h-5 text-accent"></i> 3.3 Technische Daten
+                                </h3>
+                                <p class="mb-3">Zur Sicherstellung des App-Betriebs verarbeiten wir in begrenztem Umfang:</p>
+                                <ul class="list-disc pl-6 space-y-1">
+                                    <li>App-Version</li>
+                                    <li>grundlegende Geräte-Informationen</li>
+                                    <li>Zeitpunkte von Zugriffen</li>
+                                </ul>
+                                <p class="mt-4 text-sm text-white/40 italic">Diese Daten werden <strong>nicht</strong> zur individuellen Identifikation genutzt.</p>
+                            </div>
+
+                            <div class="bg-white/5 p-6 rounded-2xl border border-white/10">
+                                <h3 class="text-xl font-bold text-white mb-3 flex items-center gap-2">
+                                    <i data-lucide="shopping-cart" class="w-5 h-5 text-accent"></i> 3.4 Affiliate-Klicks
+                                </h3>
+                                <p class="mb-3">Wenn du auf einen „Kaufen“- oder „Zum Shop“-Button klickst, verarbeiten wir:</p>
+                                <ul class="list-disc pl-6 space-y-1">
+                                    <li>die Information, dass ein Klick erfolgt ist</li>
+                                    <li>eine interne Produkt- oder Kampagnenkennung</li>
+                                </ul>
+                                <p class="mt-4 p-3 bg-white/5 rounded-xl border border-white/10 text-sm text-accent">
+                                    Wir geben keine E-Mail-Adressen, Namen, Style-Vektoren oder Favoriten an Affiliate-Netzwerke oder Shops weiter.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">4. Zwecke der Datenverarbeitung</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white/5 p-4 rounded-xl border border-white/10 flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-xs shrink-0 mt-0.5">1</span>
+                                <span>Erstellung und Verwaltung deines Nutzerkontos</span>
+                            </div>
+                            <div class="bg-white/5 p-4 rounded-xl border border-white/10 flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-xs shrink-0 mt-0.5">2</span>
+                                <span>Speicherung von Favoriten und Likes</span>
+                            </div>
+                            <div class="bg-white/5 p-4 rounded-xl border border-white/10 flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-xs shrink-0 mt-0.5">3</span>
+                                <span>Bereitstellung personalisierter Produktempfehlungen</span>
+                            </div>
+                            <div class="bg-white/5 p-4 rounded-xl border border-white/10 flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-xs shrink-0 mt-0.5">4</span>
+                                <span>Sicherstellung eines stabilen und sicheren App-Betriebs</span>
+                            </div>
+                            <div class="bg-white/5 p-4 rounded-xl border border-white/10 flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-accent/20 flex items-center justify-center text-accent font-bold text-xs shrink-0 mt-0.5">5</span>
+                                <span>Bearbeitung von Support-Anfragen</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">5. Rechtsgrundlagen der Verarbeitung</h2>
+                        <p>Die Verarbeitung erfolgt auf Basis folgender Rechtsgrundlagen:</p>
+                        <ul class="space-y-4">
+                            <li class="flex gap-4">
+                                <div class="w-1.5 h-1.5 rounded-full bg-accent mt-2.5 shrink-0"></div>
+                                <div>
+                                    <strong class="text-white block">Art. 6 Abs. 1 lit. b DSGVO (Vertrag / vorvertragliche Maßnahmen)</strong>
+                                    <span class="text-sm">für Konto, Favoriten und grundlegende App-Funktionen.</span>
+                                </div>
+                            </li>
+                            <li class="flex gap-4">
+                                <div class="w-1.5 h-1.5 rounded-full bg-accent mt-2.5 shrink-0"></div>
+                                <div>
+                                    <strong class="text-white block">Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)</strong>
+                                    <span class="text-sm">für personalisierte Produktempfehlungen (Profiling), sofern wir hierfür deine Zustimmung einholen.</span>
+                                </div>
+                            </li>
+                            <li class="flex gap-4">
+                                <div class="w-1.5 h-1.5 rounded-full bg-accent mt-2.5 shrink-0"></div>
+                                <div>
+                                    <strong class="text-white block">Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse)</strong>
+                                    <span class="text-sm">für IT-Sicherheit, Missbrauchs- und Fehlerprävention.</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">6. Profiling / Personalisierung</h2>
+                        <p>Wir bieten dir personalisierte Produktempfehlungen an. Dafür analysieren wir dein Swipe-Verhalten und deine Favoriten und erstellen daraus ein individuelles Stilprofil (Style Vector).</p>
+                        <ul class="list-disc pl-6 space-y-2">
+                            <li>Die Personalisierung erfolgt <strong>nur nach deiner Einwilligung</strong>, sofern gesetzlich erforderlich.</li>
+                            <li>Du kannst die Personalisierung jederzeit in den App-Einstellungen deaktivieren.</li>
+                            <li>Es findet <strong>keine automatisierte Entscheidungsfindung mit rechtlicher Wirkung</strong> im Sinne von Art. 22 DSGVO statt.</li>
+                        </ul>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">7. Empfänger und Dienstleister (Firebase)</h2>
+                        <p>Für den Betrieb der App nutzen wir technische Dienstleister als Auftragsverarbeiter gemäß Art. 28 DSGVO.</p>
+                        <div class="bg-white/5 p-8 rounded-[2rem] border border-white/10 space-y-4 relative overflow-hidden">
+                            <div class="absolute top-0 right-0 p-8 opacity-10">
+                                <i data-lucide="cloud" class="w-24 h-24 text-accent"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                Firebase (Google)
+                            </h3>
+                            <p>Wir verwenden <strong>Firebase</strong>, einen Dienst der:</p>
+                            <p class="text-white">
+                                <strong>Google Ireland Limited</strong><br>
+                                Gordon House, Barrow Street<br>
+                                Dublin 4, Irland
+                            </p>
+                            <p>Firebase wird eingesetzt für:</p>
+                            <ul class="list-disc pl-6 space-y-1">
+                                <li>Authentifizierung (Login per E-Mail)</li>
+                                <li>Speicherung von Nutzerdaten (z. B. Favoriten, Likes, Style Vector)</li>
+                                <li>Betrieb der Cloud-Datenbank</li>
+                            </ul>
+                            <p class="text-sm mt-6 text-white/40 italic">Google verarbeitet diese Daten ausschließlich in unserem Auftrag und nach unseren Weisungen. Weitere Informationen findest du unter: <a href="https://firebase.google.com/support/privacy" class="text-accent hover:underline" target="_blank">firebase.google.com/support/privacy</a></p>
+                        </div>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">8. Übermittlung in Drittländer</h2>
+                        <p>Im Rahmen der Nutzung von Firebase kann es vorkommen, dass personenbezogene Daten auch in Ländern außerhalb der EU/des EWR (z. B. USA) verarbeitet werden. Google stellt hierfür geeignete Garantien gemäß Art. 46 DSGVO bereit, insbesondere durch den Abschluss von <strong>EU-Standardvertragsklauseln</strong>.</p>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">9. Affiliate-Links und externe Shops</h2>
+                        <p>Unsere App enthält Affiliate-Links zu externen Online-Shops. Wenn du einen solchen Link anklickst, verlässt du unsere App bzw. es öffnet sich der jeweilige Shop. Ab diesem Zeitpunkt ist der jeweilige Anbieter für die Datenverarbeitung verantwortlich. Es gelten die Datenschutzbestimmungen des jeweiligen Shops.</p>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">10. Speicherdauer</h2>
+                        <p>Wir speichern personenbezogene Daten nur so lange, wie es für die genannten Zwecke erforderlich ist:</p>
+                        <ul class="list-disc pl-6 space-y-2">
+                            <li>Kontodaten: bis zur Löschung des Nutzerkontos</li>
+                            <li>Favoriten & Style Vector: bis zur Löschung oder solange das Konto besteht</li>
+                            <li>Technische Sicherheitsdaten: nur so lange wie notwendig</li>
+                        </ul>
+                        <p>Bei einer Kontolöschung werden deine personenbezogenen Daten grundsätzlich vollständig gelöscht, sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
+                    </section>
+
+                    <section class="space-y-6">
+                        <h2 class="text-2xl font-bold text-white">11. Deine Rechte</h2>
+                        <p>Du hast folgende Rechte nach der DSGVO:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="eye" class="w-4 h-4 text-accent"></i> <span>Auskunft (Art. 15)</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="edit-3" class="w-4 h-4 text-accent"></i> <span>Berichtigung (Art. 16)</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="trash-2" class="w-4 h-4 text-accent"></i> <span>Löschung (Art. 17)</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="lock" class="w-4 h-4 text-accent"></i> <span>Einschränkung (Art. 18)</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="download" class="w-4 h-4 text-accent"></i> <span>Datenübertragbarkeit (Art. 20)</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="shield-off" class="w-4 h-4 text-accent"></i> <span>Widerspruch (Art. 21)</span>
+                            </div>
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 flex items-center gap-3">
+                                <i data-lucide="undo" class="w-4 h-4 text-accent"></i> <span>Widerruf (Art. 7 Abs. 3)</span>
+                            </div>
+                        </div>
+                        <p class="mt-4">Außerdem hast du das Recht, dich bei einer Datenschutzaufsichtsbehörde zu beschweren (Art. 77 DSGVO).</p>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">12. Sicherheit</h2>
+                        <p>Wir treffen technische und organisatorische Maßnahmen zum Schutz deiner Daten, darunter:</p>
+                        <ul class="list-disc pl-6 space-y-1">
+                            <li>verschlüsselte Datenübertragung (HTTPS)</li>
+                            <li>Zugriffsbeschränkungen</li>
+                            <li>pseudonymisierte Verarbeitung über interne Nutzer-IDs</li>
+                            <li>Nutzung sicherer Cloud-Infrastrukturen (Firebase)</li>
+                        </ul>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">13. Minderjährige</h2>
+                        <p>Unsere App richtet sich an Nutzer ab <strong>16</strong> Jahren. Wenn du jünger bist, nutze die App bitte nur entsprechend den gesetzlichen Vorgaben bzw. mit Zustimmung deiner Erziehungsberechtigten.</p>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">14. Bereitstellungspflicht von Daten</h2>
+                        <p>Die Angabe der E-Mail-Adresse ist erforderlich, um ein Nutzerkonto zu erstellen. Ohne diese Daten können bestimmte Funktionen der App nicht genutzt werden.</p>
+                    </section>
+
+                    <section class="space-y-4">
+                        <h2 class="text-2xl font-bold text-white">15. Änderungen dieser Datenschutzerklärung</h2>
+                        <p>Wir behalten uns vor, diese Datenschutzerklärung anzupassen, wenn sich rechtliche Anforderungen oder die App-Funktionen ändern. Die jeweils aktuelle Version ist jederzeit unter <a href="datenschutz.html" class="text-accent hover:underline">swipefit.tech/datenschutz</a> abrufbar.</p>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="flex items-center gap-3">
+                <img src="logo.png" alt="SwipeFit Logo" class="h-8 w-auto">
+                <span class="text-lg font-bold tracking-tighter">SwipeFit</span>
+            </div>
+            <div class="flex gap-8 text-sm text-white/40">
+                <a href="datenschutz.html" class="text-white">Datenschutz</a>
+                <a href="index.html" class="hover:text-white transition-colors">Impressum</a>
+            </div>
+            <div class="text-sm text-white/20">
+                &copy; 2026 SwipeFit. Alle Rechte vorbehalten.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>

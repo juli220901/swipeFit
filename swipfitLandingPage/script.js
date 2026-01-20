@@ -11,12 +11,12 @@ document.addEventListener('DOMContentLoaded', () => {
         duration: 1.2,
         delay: 0.2
     })
-    .to(".hero-image", {
-        opacity: 1,
-        scale: 1,
-        x: 0,
-        duration: 1.5
-    }, "-=0.8");
+        .to(".hero-image", {
+            opacity: 1,
+            scale: 1,
+            x: 0,
+            duration: 1.5
+        }, "-=0.8");
 
     // Nav Background change on scroll
     window.addEventListener('scroll', () => {
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Scroll Animations for sections
     const sections = ['#features', '#demo', '#ai-tech'];
-    
+
     sections.forEach(section => {
         gsap.from(`${section} .max-w-7xl > *`, {
             scrollTrigger: {
@@ -96,11 +96,41 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = document.getElementById('swipe-card');
     const likeLabel = document.getElementById('like-label');
     const nopeLabel = document.getElementById('nope-label');
+    const demoImg = document.getElementById('demo-card-img');
+    const demoTitle = document.getElementById('demo-card-title');
+    const demoBrand = document.getElementById('demo-card-brand');
+    const demoPrice = document.getElementById('demo-card-price');
+
+    const demoProducts = [
+        { img: 'product2.png', title: 'Hoodie Grün', brand: 'Marke x', price: '49,90 €' },
+        { img: 'product3.png', title: 'Shirt Blau', brand: 'Marke y', price: '59,90 €' },
+        { img: 'product4.png', title: 'Jeans Shorts', brand: 'Marke z', price: '89,90 €' }
+    ];
+
+    // Preload Images to avoid flickering during swipe
+    demoProducts.forEach(product => {
+        const img = new Image();
+        img.src = product.img;
+    });
+
+    let currentProductIndex = 0;
+
+    const updateDemoCard = () => {
+        currentProductIndex = (currentProductIndex + 1) % demoProducts.length;
+        const product = demoProducts[currentProductIndex];
+
+        demoImg.src = product.img;
+        demoTitle.textContent = product.title;
+        demoBrand.textContent = product.brand;
+        demoPrice.textContent = product.price;
+    };
+
     let isDragging = false;
     let startX = 0;
     let currentX = 0;
 
     const handleStart = (e) => {
+        if (e.type.includes('mouse')) e.preventDefault(); // Prevent text selection
         isDragging = true;
         startX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
         card.style.transition = 'none';
@@ -110,10 +140,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isDragging) return;
         const x = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
         currentX = x - startX;
-        
+
         const rotation = currentX / 10;
         const opacity = Math.min(Math.abs(currentX) / 100, 1);
-        
+
         gsap.set(card, {
             x: currentX,
             rotation: rotation,
@@ -140,12 +170,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 opacity: 0,
                 duration: 0.5,
                 onComplete: () => {
+                    updateDemoCard();
                     // Reset card after small delay
                     setTimeout(() => {
                         gsap.set(card, { x: 0, rotation: 0, opacity: 1 });
                         gsap.set([likeLabel, nopeLabel], { opacity: 0 });
                         currentX = 0;
-                    }, 500);
+                    }, 100);
                 }
             });
         } else {
@@ -166,4 +197,32 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('touchmove', handleMove);
     window.addEventListener('mouseup', handleEnd);
     window.addEventListener('touchend', handleEnd);
+
+    // Modal Logic
+    const modal = document.getElementById('legal-modal');
+
+    window.openModal = (tabId) => {
+        // Hide all tabs
+        document.querySelectorAll('.modal-tab').forEach(tab => {
+            tab.classList.add('hidden');
+        });
+
+        // Show selected tab
+        const activeTab = document.getElementById(`modal-content-${tabId}`);
+        if (activeTab) {
+            activeTab.classList.remove('hidden');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden'; // Prevent scroll
+        }
+    };
+
+    window.closeModal = () => {
+        modal.classList.remove('active');
+        document.body.style.overflow = ''; // Restore scroll
+    };
+
+    // Close modal on ESC key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
 });

@@ -118,13 +118,18 @@ struct ProductDetailView: View {
                             UIApplication.shared.open(imageURL)
                         }
                     }) {
-                        Text("Buy Now")
-                            .font(.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.black)
-                            .cornerRadius(12)
+                        VStack(spacing: 4) {
+                            Text("Buy Now")
+                                .font(.headline)
+                            Text("Affiliate-Link – wir erhalten eine Provision.")
+                                .font(.caption2)
+                                .opacity(0.8)
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.black)
+                        .cornerRadius(12)
                     }
                 }
                 .padding()

@@ -36,6 +36,29 @@ class AuthManager: NSObject, ObservableObject {
         try Auth.auth().signOut()
     }
     
+    // MARK: - Account Deletion
+    
+    func deleteAccount() async throws {
+        guard let user = Auth.auth().currentUser else {
+            throw NSError(domain: "AuthManager", code: 401, userInfo: [NSLocalizedDescriptionKey: "No user logged in"])
+        }
+        
+        // Note: For sensitive operations like account deletion, 
+        // Firebase might require a recent login. If it fails, 
+        // the user might need to re-authenticate.
+        try await user.delete()
+        print("✅ AuthManager: Firebase Auth user deleted.")
+    }
+
+    func reauthenticate(password: String) async throws {
+        guard let user = Auth.auth().currentUser, let email = user.email else {
+            throw NSError(domain: "AuthManager", code: 401, userInfo: [NSLocalizedDescriptionKey: "Unable to re-authenticate: Missing user or email"])
+        }
+        let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+        try await user.reauthenticate(with: credential)
+        print("✅ AuthManager: Re-authentication successful.")
+    }
+    
     // MARK: - Apple Sign In Helpers
     // Implementation requires CryptoKit for nonce handling
     
