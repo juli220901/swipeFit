@@ -11,3 +11,14 @@ getDataKaggle/data/kaggle_processed_structure.json
 getDataKaggle/data/kaggle_with_archetype_scores.json
 getDataKaggle/products.json
 swiffit/swiffit/products.json
+old
+
+# Python & Pipeline
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+pipeline/products.json
+pipeline/test_output.json
+pipeline/test_sample.csv

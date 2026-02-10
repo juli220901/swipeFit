@@ -6,39 +6,35 @@ struct ClothingCardView: View {
     var onUndo: (() -> Void)? = nil
     
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // Background Image
-            GeometryReader { geo in
-                AsyncImage(url: item.imageLink) { phase in
-                    switch phase {
-                    case .empty:
-                        Color.gray
-                            .overlay(ProgressView().tint(.white))
-                    case .success(let image):
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .padding(10) // Reduced breathing room to minimize white space
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .background(Color.white)
-                    case .failure:
-                        Color.gray
-                            .overlay(
-                                Image(systemName: "wifi.slash")
-                                    .foregroundColor(.white.opacity(0.3))
-                            )
-                    @unknown default:
-                        EmptyView()
-                    }
+        VStack(spacing: 0) {
+            // Image Area
+            AsyncImage(url: item.imageLink) { phase in
+                switch phase {
+                case .empty:
+                    Color.gray
+                        .overlay(ProgressView().tint(.white))
+                case .success(let image):
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .padding(10) // Reduced breathing room to minimize white space
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                        .background(Color.white)
+                case .failure:
+                    Color.gray
+                        .overlay(
+                            Image(systemName: "wifi.slash")
+                                .foregroundColor(.white.opacity(0.3))
+                        )
+                @unknown default:
+                    EmptyView()
                 }
-                .frame(width: geo.size.width, height: geo.size.height)
-                .clipped()
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
             
-            // Overlay Information
+            // Product Information
             VStack(alignment: .leading) {
-                Spacer()
-                
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(item.title)
@@ -84,8 +80,10 @@ struct ClothingCardView: View {
                     }
                 }
                 .padding(.horizontal)
-                .padding(.bottom, 30) // Add bottom padding for tab bar safe area if needed
+                .padding(.vertical, 20)
+                .padding(.bottom, 10) // Extra bottom padding
             }
+            .background(Color.white)
         }
         .edgesIgnoringSafeArea(.all)
     }
