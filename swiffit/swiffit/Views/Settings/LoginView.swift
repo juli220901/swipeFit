@@ -82,6 +82,14 @@ struct LoginView: View {
                     Color.clear
                 }
             )
+
+            Button(action: {
+                authManager.startDemo()
+            }) {
+                Text("Ohne Konto ausprobieren")
+                    .foregroundColor(.secondary)
+            }
+            .padding(.top, 8)
             
             Spacer()
         }

@@ -1,3 +1,21 @@
 # Exclude fashion-dataset directories
 getDataKaggle/data/raw/fashion-dataset/
 getDataKaggle/fashion-dataset/
+# Daten-Pipelines: erzeugte Daten und Händler-Feeds nicht einchecken
+getData/data/
+getDataKaggle/data/
+pipeline/datafeed_*.csv
+*.csv.gz
+
+# Firebase-Konfiguration: nicht einchecken, siehe README
+GoogleService-Info.plist
+
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+
+# Python
+__pycache__/
+.venv/

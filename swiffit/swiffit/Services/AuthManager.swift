@@ -1,5 +1,6 @@
 import Foundation
 import FirebaseAuth
+import FirebaseCore
 import AuthenticationServices
 import CryptoKit
 import Combine
@@ -9,19 +10,38 @@ class AuthManager: NSObject, ObservableObject {
     
     @Published var currentUser: User?
     @Published var isAuthenticated: Bool = false
-    
+    /// Demo-Modus: App ohne Konto nutzen. Daten bleiben nur auf dem Gerät.
+    /// Aktiv per Knopf auf dem Login-Bildschirm, per Startargument `-demo`
+    /// oder automatisch, wenn keine Firebase-Konfiguration vorhanden ist.
+    @Published var isDemoMode: Bool = false
+
+    /// Firebase ist nur eingerichtet, wenn eine GoogleService-Info.plist im Bundle liegt.
+    var isFirebaseAvailable: Bool { FirebaseApp.app() != nil }
+
     override init() {
         super.init()
+        guard FirebaseApp.app() != nil else {
+            isDemoMode = true
+            isAuthenticated = true
+            return
+        }
+        isDemoMode = ProcessInfo.processInfo.arguments.contains("-demo")
         self.currentUser = Auth.auth().currentUser
-        self.isAuthenticated = (Auth.auth().currentUser != nil)
-        
+        self.isAuthenticated = (Auth.auth().currentUser != nil) || isDemoMode
+
         // Listen for auth state changes
         Auth.auth().addStateDidChangeListener { [weak self] _, user in
-            self?.currentUser = user
-            self?.isAuthenticated = (user != nil)
+            guard let self else { return }
+            self.currentUser = user
+            self.isAuthenticated = (user != nil) || self.isDemoMode
         }
     }
-    
+
+    func startDemo() {
+        isDemoMode = true
+        isAuthenticated = true
+    }
+
     // MARK: - Email/Password Auth
     
     func signUp(email: String, password: String) async throws -> AuthDataResult {
@@ -33,6 +53,11 @@ class AuthManager: NSObject, ObservableObject {
     }
     
     func signOut() throws {
+        if isDemoMode {
+            isDemoMode = false
+            isAuthenticated = (currentUser != nil)
+            return
+        }
         try Auth.auth().signOut()
     }
     

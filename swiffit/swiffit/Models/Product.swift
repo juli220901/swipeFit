@@ -61,13 +61,24 @@ struct Product: Identifiable, Codable, Equatable {
         self.color = color
         self.material = material
         self.description = description
-        self.imageLink = URL(string: imageLink)
+        self.imageLink = Product.resolveImageURL(imageLink)
         self.link = link
         self.gender = gender
         self.isFavorite = isFavorite
         self.embedding = embedding
     }
     
+    /// Web-Adressen werden direkt verwendet. Alles andere gilt als Dateiname
+    /// eines Bildes im App-Bundle (z. B. die Beispieldaten in `SampleData/`).
+    static func resolveImageURL(_ link: String) -> URL? {
+        if link.hasPrefix("http://") || link.hasPrefix("https://") {
+            return URL(string: link)
+        }
+        let name = (link as NSString).deletingPathExtension
+        let ext = (link as NSString).pathExtension
+        return Bundle.main.url(forResource: name, withExtension: ext.isEmpty ? "png" : ext)
+    }
+
     // Convenience init from ClothingItem
     init(from item: ClothingItem) {
         self.id = item.id
@@ -79,7 +90,7 @@ struct Product: Identifiable, Codable, Equatable {
         self.color = item.color
         self.material = item.material
         self.description = item.description
-        self.imageLink = URL(string: item.image)
+        self.imageLink = Product.resolveImageURL(item.image)
         self.link = item.link // Map link
         self.gender = item.gender
         self.isFavorite = item.isFavorite

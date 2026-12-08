@@ -12,7 +12,21 @@ struct SettingsView: View {
         NavigationView {
             List {
                 Section(header: Text("Account")) {
-                    if authManager.isAuthenticated {
+                    if authManager.isDemoMode {
+                        HStack {
+                            Text("Demo-Modus")
+                            Spacer()
+                            Text("Daten nur auf diesem Gerät")
+                                .foregroundColor(.gray)
+                        }
+                        if authManager.isFirebaseAvailable {
+                            Button(role: .destructive, action: {
+                                try? authManager.signOut()
+                            }) {
+                                Text("Demo beenden")
+                            }
+                        }
+                    } else if authManager.isAuthenticated {
                         if let user = authManager.currentUser {
                             HStack {
                                 Text("Logged in as:")

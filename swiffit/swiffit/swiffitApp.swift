@@ -11,7 +11,12 @@ import FirebaseCore
 class AppDelegate: NSObject, UIApplicationDelegate {
   func application(_ application: UIApplication,
                    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
-    FirebaseApp.configure()
+    // Ohne GoogleService-Info.plist läuft die App im Demo-Modus (siehe README).
+    if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
+        FirebaseApp.configure()
+    } else {
+        print("ℹ️ Keine GoogleService-Info.plist gefunden: Demo-Modus ohne Firebase.")
+    }
     return true
   }
 }
